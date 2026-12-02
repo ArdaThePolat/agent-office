@@ -115,7 +115,10 @@ Missing a prerequisite: `xcode-select --install` for the command-line tools, `br
   & Security → Automation).
 - **Review room** (optional): one desk per PR-review slot with repo, PR, owner, how long it has
   been running and, when the reviewer says, the model and effort it runs on, and a sofa for the
-  queue. On a low table in front of the sofa, an in-tray holds
+  queue. Under the sofa, **＋ add review** takes a pasted Bitbucket PR link (or `repo#123`) and
+  puts that PR first in the queue; the dialog then says what the reviewer did with it (queued, already
+  in the queue, or why it ignored it: not open, repo not watched). It needs a `reviews` state
+  folder. On a low table in front of the sofa, an in-tray holds
   what waits for your 👍/👎 on Slack: its stack grows with the count, amber with a number when
   something is there, empty when nothing is. Hover it for the list; a click opens the first PR,
   a right-click any of them. A review running longer than `overdueMinutes` (45 by
@@ -536,9 +539,12 @@ file, not in the repository. Every key is optional.
     `merged` or `declined` when a PR leaves the list, and the recent shelf shows that with when;
     one that left without such a line (before the reviewer logged them) just says `closed`.
     No file: one shelf of the latest finished reviews;
-  - `<state>/requests/` (written by the app): drag a binder from **in review** to a review desk
-    and the app leaves an empty file named `<repo>#<pr>` there, asking the reviewer to review that
-    PR again now rather than at its next round. The binder says "to a desk…" until a desk takes it.
+  - `<state>/requests/` (written by the app): drag a binder from **in review** to a review desk,
+    or paste a PR link into **add review** under the sofa, and the app leaves an empty file named
+    `<repo>#<pr>` there, asking the reviewer to review that PR now rather than at its next round.
+    The binder says "to a desk…" until a desk takes it; the reviewer logs its answer
+    (`<repo>#<pr>: re-review asked from Agent Office; queued first`, `… already queued or running`,
+    or `… but <why>; ignored`), which add review shows.
     pr-watch queues it first and removes the file: within seconds while a poll runs, and its
     launchd agent starts a poll when a file arrives;
   - a log whose lines look like `YYYY-MM-DD HH:MM:SS [pr-watch] <repo>#<pr>: …`. A line whose
