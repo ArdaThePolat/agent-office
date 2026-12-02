@@ -231,6 +231,7 @@ func snapshot(_ cfg: Config) -> [String: Any] {
     }
     return [
         "now": now, "slots": cfg.slots, "overdueMinutes": cfg.overdueMinutes, "workspace": cfg.workspace,
+        "reviewRequests": cfg.reviewState != nil,           // the "add review" button needs a state folder to leave requests in
         "sessions": sessions, "reviews": reviews, "queue": queue, "waiting": waiting.map { $0 as Any } ?? NSNull(),
         "openPRs": openPRs.map { $0 as Any } ?? NSNull(),
         "officeEvents": Array(lines(cfg.officeState + "/events.log", tailBytes: 16_000).suffix(60)),
