@@ -52,6 +52,15 @@ window.updateOffice({ ...raw, githubOrg: "" }); draw();
 rightClick(hits.find(h => h.cancel === "infra#12"));
 T("without githubOrg a queued PR can still be cancelled", [...menu.querySelectorAll("button")].map(b => b.textContent).join("|") === "Cancel the review");
 closeMenu(); window.updateOffice(raw); draw();
+// ---- the old config key: a warning, not silence
+const warnHit = h => h.tip && h.tip.includes("bitbucketWorkspace");
+window.updateOffice({ ...raw, githubOrg: "", legacyOrgKey: true }); draw();
+T("the old key without githubOrg shows the warning hit", hits.some(warnHit));
+window.updateOffice({ ...raw, githubOrg: "acme", legacyOrgKey: true }); draw();
+T("with githubOrg set there is no warning", !hits.some(warnHit));
+window.updateOffice({ ...raw, githubOrg: "", legacyOrgKey: false }); draw();
+T("no old key, no org: no warning (nothing was configured)", !hits.some(warnHit));
+window.updateOffice(raw); draw();
 // ---- the dialog and the bridge
 T("the review room has the add-review hit", hits.some(h => h.addReview));
 openAddReview(); T("the dialog opens", addEl.style.display === "flex");
