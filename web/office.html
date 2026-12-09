@@ -862,7 +862,7 @@ function drawShelf(S, items, title) {
     }
     const who = [...new Set(r.replies.map(e => e.event.replace(/^feedback\s*(from\s*)?/, "") || "someone"))];
     const url = prUrl(r.repo, r.id);
-    hits.push({ x: ex * P, y: (S.y - 4) * P, w: ew * P, h: 19 * P, url, drag: open && bridge && !asked ? r.pr : null,
+    hits.push({ x: ex * P, y: (S.y - 4) * P, w: ew * P, h: 19 * P, url, cancel: open ? r.pr : null, drag: open && bridge && !asked ? r.pr : null,
       tip: `${r.pr} · ${r.closedAt ? r.closed + " at " + hhmm(r.closedAt) + " · " : r.closed ? "closed (merged or declined before the reviewer logged which) · " : ""}${word}\n${hhmm(r.t)}, ${mins(snap.now - r.t)} ago · ${r.event}` +
         (prog.length ? `\nsince the last review: ${[f.fixed && f.fixed + " fixed", f.open && f.open + " still open", f.new && f.new + " new"].filter(Boolean).join(", ")}` : "") +
         Object.entries(f).filter(([k]) => !["fixed", "open", "new"].includes(k)).map(([k, v]) => `\n${k}: ${v}`).join("") +
@@ -932,7 +932,7 @@ function draw() {
   const desks = snap.reviews.map(r => ({ id: "r:" + r.slug + r.id, top: `${r.name}#${r.id}`, sub: r.author, title: r.title, since: r.started,
       // the reviewer's model and effort, like a session's in the others room; the tier when it has one
       me: [modelName(r.model), r.effort].filter(Boolean).join(" · "), tier: r.tier,
-      url: prUrl(r.slug, r.id) }))
+      url: prUrl(r.slug, r.id), cancel: `${r.name}#${r.id}` }))
     .concat(snap.manualReviews.map(s => ({ id: "r:" + s.id, top: s.title, sub: "by hand", title: s.title + "\n" + s.cwd, start: s.since })));
   for (let i = 0; i < n; i++) {
     const x0 = L.rx + 6 + i * slotW, x = x0 + Math.floor((slotW - 18) / 2), y = 46, dk = desks[i];
@@ -959,7 +959,7 @@ function draw() {
       hits.push({ x: x0 * P, y: 20 * P, w: slotW * P, h: 52 * P, desk: true,
         tip: `${dk.top}\n${dk.title}\n${dk.sub}${el ? " · reviewing for " + el : ""}` +
           (dk.me ? `\n${dk.me.replace(" · ", ", effort ")}${dk.tier ? " (" + dk.tier + " tier)" : ""}` : "") +
-          (over ? `\n⚠ over the ${snap.overdue} min limit (reviews.overdueMinutes): it may be stuck` : "") + (dk.url ? "\nclick: open the PR" : ""), url: dk.url });
+          (over ? `\n⚠ over the ${snap.overdue} min limit (reviews.overdueMinutes): it may be stuck` : "") + (dk.url ? "\nclick: open the PR" : "") + (dk.cancel && bridge ? "\nright-click: cancel the review" : ""), url: dk.url, cancel: dk.cancel });
     } else {
       text(dropping ? "drop here" : "free", cx, (y + 10) * P, dropping ? "#9fe8b6" : "#8ea3ad", 9, "center");
       if (dropping) { const c = "rgba(159,232,182,0.5)"; px(x0 + 2, 24, slotW - 4, 1, c); px(x0 + 2, 70, slotW - 4, 1, c); px(x0 + 2, 24, 1, 47, c); px(x0 + slotW - 3, 24, 1, 47, c); }
@@ -977,7 +977,7 @@ function draw() {
     const qx = sx + 3 + k * 9;
     person(qx, 39, q.slug + q.id, q.name, "idle", true);
     hits.push({ x: qx * P, y: 36 * P, w: 8 * P, h: 18 * P, tip: `#${k + 1} in line: ${q.name}#${q.id}\n${q.title}\n${q.author}${q.manual ? " · added by you" : ""}`,
-      url: prUrl(q.slug, q.id) });
+      url: prUrl(q.slug, q.id), cancel: `${q.name}#${q.id}` });
   });
   sofaFront(sx, 44, sw);
   if (snap.queue.length > fit) label(`+${snap.queue.length - fit}`, (sx + sw / 2) * P, 59 * P, "#bdb3a8", 9, "center");
@@ -2198,7 +2198,12 @@ document.addEventListener("contextmenu", ev => {
     else if (!h.lounge) items.push(["Release to the lounge", () => hideSession(h.session, true)]);
     items.push(["Hide from view", () => hideSession(h.session)]);
   } else if (h && h.waiting && h.waiting.length) { head = h.tip.split("\n")[0]; for (const [pr, url] of h.waiting) items.push([`Open ${pr}`, () => act({ url })]); }
-  else if (h && h.url) { head = h.tip.split("\n")[0]; items.push(["Open the PR", () => act(h)]); }
+  else if (h && (h.url || h.cancel)) {
+    head = h.tip.split("\n")[0];
+    if (h.url) items.push(["Open the PR", () => act(h)]);
+    // Cancel: out of the queue, a running review stopped, and the PR skipped until its next push (reviewer remove)
+    if (h.cancel && bridge) items.push(["Cancel the review", () => bridge.postMessage({ reviewCancel: h.cancel })]);
+  }
   const hs = Object.values(hidden).filter(x => !x.release);
   if (hs.length) {
     items.push([`Show hidden agents (${hs.length})`, unhideAll]);

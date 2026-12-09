@@ -34,6 +34,24 @@ T("no link points at Bitbucket", !urls.some(u => u.includes("bitbucket")));
 const r2 = { ...raw, githubOrg: "" }; window.updateOffice(r2); draw();
 T("without githubOrg nothing links", hits.every(h => !h.url || !h.url.startsWith("https://github.com")), hits.map(h => h.url).filter(Boolean).join(" "));
 window.updateOffice(raw); draw();
+// ---- cancel the review (right-click)
+const cancels = hits.map(h => h.cancel).filter(Boolean);
+T("the desk, the queue and the shelf each carry a cancel", ["web-app#9", "infra#12", "deploy-scripts#5"].every(c => cancels.includes(c)), cancels.join(" "));
+function rightClick(h) {
+  const r = cv.getBoundingClientRect(), sx = r.width / cv.width, sy = r.height / cv.height;
+  cv.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, clientX: r.left + (h.x + h.w / 2) * sx, clientY: r.top + (h.y + h.h / 2) * sy }));
+}
+const deskHit = hits.find(h => h.cancel === "web-app#9");
+window.__sent.length = 0; rightClick(deskHit);
+const labels = [...menu.querySelectorAll("button")].map(b => b.textContent);
+T("right-click on a desk offers open and cancel", labels.includes("Open the PR") && labels.includes("Cancel the review"), labels.join(" | "));
+[...menu.querySelectorAll("button")].find(b => b.textContent === "Cancel the review").click();
+T("cancel sends reviewCancel for that PR", window.__sent.some(m => m.reviewCancel === "web-app#9"), JSON.stringify(window.__sent));
+T("the menu closes", menu.style.display === "none");
+window.updateOffice({ ...raw, githubOrg: "" }); draw();
+rightClick(hits.find(h => h.cancel === "infra#12"));
+T("without githubOrg a queued PR can still be cancelled", [...menu.querySelectorAll("button")].map(b => b.textContent).join("|") === "Cancel the review");
+closeMenu(); window.updateOffice(raw); draw();
 // ---- the dialog and the bridge
 T("the review room has the add-review hit", hits.some(h => h.addReview));
 openAddReview(); T("the dialog opens", addEl.style.display === "flex");
