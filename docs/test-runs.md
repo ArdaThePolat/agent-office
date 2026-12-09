@@ -2,6 +2,23 @@
 
 Newest first: date, command, setup, what ran, the numbers, failed runs included.
 
+## 2026-12-09: right-click "Cancel the review"
+
+- Change: right-click a review desk, a queued PR or an open PR on the shelf offers **Cancel the review**;
+  the app leaves `<repo>#<pr>.cancel` in the reviewer's `requests/`, and the reviewer does what
+  `reviewer remove` does (drops it from the queue, stops its running review, skips it until its next
+  push). It needs a reviewer that reads `.cancel` (koi-pr-management, same day).
+- Command: `tests/page-test.sh`: 37 checks, all passed (5 new: each of desk, queue and shelf carries a
+  cancel; right-click on a desk offers Open the PR and Cancel the review; the menu item sends
+  `reviewCancel` for that PR; the menu closes; with no `githubOrg` a queued PR still offers only cancel).
+- Compile: `scripts/build-app.sh --dev <scratch dir>` built.
+- Reviewer side (koi-pr-management `tests/test-watch.sh`, section `-- cancel request`): a `.cancel` file
+  drops the queued PR, logs `cancel asked from Agent Office; Removed ...`, says so when the PR is
+  not there, and the files are consumed. A first run of it failed because a "repo is watched" check I
+  had copied from the re-review path blocked the cancel; removed.
+- Not run: a right-click in the dev app against a real reviewer, and a cancel of a running review through
+  the app (the `reviewer remove` path itself is the reviewer's, used earlier by hand).
+
 ## 2026-12-09: GitHub PR links and the add review dialog
 
 - Change: the review room links PRs to `https://github.com/<githubOrg>/<repo>/pull/<n>` (config

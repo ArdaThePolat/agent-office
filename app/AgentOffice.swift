@@ -541,12 +541,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     // list of agents hidden from view (a small JSON object it reads back in every snapshot).
     /// Ask the PR reviewer to review `repo#number` now: an empty file of that name in its state
     /// folder's `requests/`. The reviewer queues it and removes the file (see README, `requests/`).
-    func requestReview(_ pr: String) {
+    /// With `cancel`, the file is `<repo>#<number>.cancel`: the reviewer drops the PR from its queue and
+    /// stops its running review, as `reviewer remove` does.
+    func requestReview(_ pr: String, cancel: Bool = false) {
         guard let rs = Config.load().reviewState,
               pr.range(of: "^[A-Za-z0-9._-]{1,100}#[0-9]{1,9}$", options: .regularExpression) != nil else { return }
         let dir = rs + "/requests"
         try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
-        FileManager.default.createFile(atPath: dir + "/" + pr, contents: Data())
+        FileManager.default.createFile(atPath: dir + "/" + pr + (cancel ? ".cancel" : ""), contents: Data())
     }
 
     func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) {
@@ -579,6 +581,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         if body["settings"] == "open" { DispatchQueue.main.async { self.showSettings() } }   // the ⚙ button
         if body["welcome"] == "done" { defaults.set(true, forKey: "welcomed") }
         if let a = body["water"] { waterAnswered(a) }   // the water card's Done / Later, the desk glass's toggle (Water.swift)
+        if let pr = body["reviewCancel"] { requestReview(pr, cancel: true) }   // right-click "Cancel the review"
         if let pr = body["reviewNow"] { requestReview(pr) }   // a PR dragged from "in review" to a desk
         if let j = body["jukebox"] { jukebox.control(j) }   // previous | playpause | next
         if body["profile"] == "edit" { DispatchQueue.main.async { self.editProfile() } }   // after this message returns
