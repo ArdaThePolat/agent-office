@@ -191,7 +191,7 @@
 </div></div></div>
 <div id="addrev"><div class="card"><h1>＋ Add a review</h1>
   <p>Paste the link of a PR. It goes to the front of the queue and is reviewed as soon as a desk is free.</p>
-  <form id="addrevForm"><input id="addrevIn" placeholder="https://bitbucket.org/…/pull-requests/532" autocomplete="off" spellcheck="false">
+  <form id="addrevForm"><input id="addrevIn" placeholder="https://github.com/…/pull/532" autocomplete="off" spellcheck="false">
     <div class="row"><button class="go">Add</button><button type="button" data-a="close">Close</button></div></form>
   <div class="msg"></div>
 </div></div>
@@ -219,6 +219,8 @@ const WAIT_WARN = 10 * 60, WAIT_LATE = 30 * 60;   // waiting for you this long t
 const WALL = 16;                      // height of a room's back wall, in art pixels
 const SHELF_MAX = 5;                  // finished reviews on the review room's shelf, at most
 let snap = null, hits = [], frame = 0, energy = false;
+// a PR's page on GitHub, or "" when the config names no organization (the reviewer logs only the repo and number)
+const prUrl = (repo, id) => snap && snap.githubOrg ? `https://github.com/${snap.githubOrg}/${repo}/pull/${id}` : "";
 const bridge = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.office;
 let g = ctx;                          // the canvas being painted: the screen, or the room layer
 
@@ -477,7 +479,7 @@ function build(raw) {
   if (raw.jukebox) loadJukeArt(raw.jukebox);
   return { now: raw.now || Date.now() / 1000, reviews, queue, waiting, manualReviews, all, others: visible.slice(0, MAX_SESSIONS),
            overflow: Math.max(0, visible.length - MAX_SESSIONS), hiddenCount: all.filter(s => at.get(s.id) === "hidden").length, lounge,
-           events, finished: shelf, inReview, today, workspace: raw.workspace || "", reviewRequests: !!raw.reviewRequests, slots: raw.slots || 5, overdue: raw.overdueMinutes ?? 45, jukebox: raw.jukebox || null, water: heldWater(raw.water),
+           events, finished: shelf, inReview, today, githubOrg: raw.githubOrg || "", reviewRequests: !!raw.reviewRequests, slots: raw.slots || 5, overdue: raw.overdueMinutes ?? 45, jukebox: raw.jukebox || null, water: heldWater(raw.water),
            manager: raw.manager && (raw.manager.image || raw.manager.name || raw.manager.hasImage) ? raw.manager : null,
            roomLabels: raw.roomLabels && typeof raw.roomLabels === "object" ? raw.roomLabels : {} };
 }
@@ -859,7 +861,7 @@ function drawShelf(S, items, title) {
       for (const d of [0, 2, 4]) px(ex + d, S.y - 3, 1, 1, "#5b8def");
     }
     const who = [...new Set(r.replies.map(e => e.event.replace(/^feedback\s*(from\s*)?/, "") || "someone"))];
-    const url = snap.workspace ? `https://bitbucket.org/${snap.workspace}/${r.repo}/pull-requests/${r.id}` : "";
+    const url = prUrl(r.repo, r.id);
     hits.push({ x: ex * P, y: (S.y - 4) * P, w: ew * P, h: 19 * P, url, drag: open && bridge && !asked ? r.pr : null,
       tip: `${r.pr} · ${r.closedAt ? r.closed + " at " + hhmm(r.closedAt) + " · " : r.closed ? "closed (merged or declined before the reviewer logged which) · " : ""}${word}\n${hhmm(r.t)}, ${mins(snap.now - r.t)} ago · ${r.event}` +
         (prog.length ? `\nsince the last review: ${[f.fixed && f.fixed + " fixed", f.open && f.open + " still open", f.new && f.new + " new"].filter(Boolean).join(", ")}` : "") +
@@ -930,7 +932,7 @@ function draw() {
   const desks = snap.reviews.map(r => ({ id: "r:" + r.slug + r.id, top: `${r.name}#${r.id}`, sub: r.author, title: r.title, since: r.started,
       // the reviewer's model and effort, like a session's in the others room; the tier when it has one
       me: [modelName(r.model), r.effort].filter(Boolean).join(" · "), tier: r.tier,
-      url: snap.workspace ? `https://bitbucket.org/${snap.workspace}/${r.slug}/pull-requests/${r.id}` : "" }))
+      url: prUrl(r.slug, r.id) }))
     .concat(snap.manualReviews.map(s => ({ id: "r:" + s.id, top: s.title, sub: "by hand", title: s.title + "\n" + s.cwd, start: s.since })));
   for (let i = 0; i < n; i++) {
     const x0 = L.rx + 6 + i * slotW, x = x0 + Math.floor((slotW - 18) / 2), y = 46, dk = desks[i];
@@ -975,7 +977,7 @@ function draw() {
     const qx = sx + 3 + k * 9;
     person(qx, 39, q.slug + q.id, q.name, "idle", true);
     hits.push({ x: qx * P, y: 36 * P, w: 8 * P, h: 18 * P, tip: `#${k + 1} in line: ${q.name}#${q.id}\n${q.title}\n${q.author}${q.manual ? " · added by you" : ""}`,
-      url: snap.workspace ? `https://bitbucket.org/${snap.workspace}/${q.slug}/pull-requests/${q.id}` : "" });
+      url: prUrl(q.slug, q.id) });
   });
   sofaFront(sx, 44, sw);
   if (snap.queue.length > fit) label(`+${snap.queue.length - fit}`, (sx + sw / 2) * P, 59 * P, "#bdb3a8", 9, "center");
@@ -990,7 +992,7 @@ function draw() {
       const room = (L.cols - 10 - tx - 17) * P, say = g.measureText(`${wn} for you`).width + 6 <= room ? `${wn} for you` : String(wn);
       label(say, (tx + 17) * P, (ty - 4) * P, "#ffc370", 9);
     }
-    const wurl = w => snap.workspace ? `https://bitbucket.org/${snap.workspace}/${w.slug}/pull-requests/${w.id}` : "";
+    const wurl = w => prUrl(w.slug, w.id);
     const wtip = snap.waiting.map(w => { const age = snap.now - w.since;
       return `${w.name}#${w.id} · ${w.kind} · ${(age >= 86400 ? Math.floor(age / 86400) + "d" : mins(age)) + " ago"} · ${w.title}`; });
     hits.push({ x: tx * P, y: (ty - 8) * P, w: (L.cols - 10 - tx) * P, h: 15 * P, url: wn ? wurl(snap.waiting[0]) : "",
@@ -1007,7 +1009,7 @@ function draw() {
     px(sx, by, bw, bh, "#2b2733"); px(sx, by, bw, 1, "#8fd6b4"); px(sx, by + bh - 1, bw, 1, "#8fd6b4"); px(sx, by, 1, bh, "#8fd6b4"); px(sx + bw - 1, by, 1, bh, "#8fd6b4");
     label("＋ add review", (sx + bw / 2) * P, (by + 1.2) * P, "#d9f2e8", 10, "center");
     hits.push({ x: sx * P, y: by * P, w: bw * P, h: bh * P, addReview: true,
-      tip: "Add a PR to the review queue\nclick, then paste its Bitbucket link: it goes first and gets a desk as soon as one is free" });
+      tip: "Add a PR to the review queue\nclick, then paste its GitHub link: it goes first and gets a desk as soon as one is free" });
   }
   // the shelves: reviewed PRs still open ("in review") and finished ones ("recent"), newest first
   if (L.shelfOpen) drawShelf(L.shelfOpen, snap.inReview, "IN REVIEW");
@@ -2319,17 +2321,17 @@ let addPending = null;
 function addSay(text, kind) { addMsg.textContent = text; addMsg.className = "msg" + (kind ? " " + kind : ""); }
 function parsePR(text) {
   const t = String(text || "").trim();
-  let m = t.match(/^https?:\/\/(?:www\.)?bitbucket\.org\/([^/\s?#]+)\/([^/\s?#]+)\/pull-requests\/(\d{1,9})(?:[/?#]|$)/i);
-  if (m) return { ws: m[1], name: m[2], id: m[3] };
+  let m = t.match(/^https?:\/\/(?:www\.)?github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9._-]+)\/pull\/(\d{1,9})(?:[/?#]|$)/i);
+  if (m) return { org: m[1], name: m[2], id: m[3] };
   m = t.match(/^([A-Za-z0-9._-]{1,100})\s*#\s*(\d{1,9})$/);        // "repo#123" works too
-  return m ? { ws: "", name: m[1], id: m[2] } : null;
+  return m ? { org: "", name: m[1], id: m[2] } : null;
 }
 function openAddReview() { addEl.style.display = "flex"; addSay(""); addIn.value = ""; setTimeout(() => addIn.focus(), 0); }
 function closeAddReview() { addEl.style.display = "none"; }
 function submitAddReview() {
   const pr = parsePR(addIn.value);
-  if (!pr) return addSay("That is not a Bitbucket PR link (https://bitbucket.org/<workspace>/<repo>/pull-requests/<number>).", "bad");
-  if (pr.ws && snap.workspace && pr.ws.toLowerCase() !== snap.workspace.toLowerCase()) return addSay(`That PR is in ${pr.ws}; this reviewer watches ${snap.workspace}.`, "bad");
+  if (!pr) return addSay("That is not a GitHub PR link (https://github.com/<org>/<repo>/pull/<number>).", "bad");
+  if (pr.org && snap.githubOrg && pr.org.toLowerCase() !== snap.githubOrg.toLowerCase()) return addSay(`That PR is in ${pr.org}; this reviewer watches ${snap.githubOrg}.`, "bad");
   const id = `${pr.name}#${pr.id}`;
   if (!bridge) return addSay(`Demo: the app would ask the reviewer for ${id}.`, "good");
   bridge.postMessage({ reviewNow: id });
@@ -2375,7 +2377,7 @@ if (!bridge) {
     return (demoCover.v = c.toDataURL()); };
   let tick = 0;
   const demo = () => { tick++; return {
-    now: Date.now() / 1000, workspace: "example", reviewRequests: true, slots: 5, overdueMinutes: 45,
+    now: Date.now() / 1000, githubOrg: "example", reviewRequests: true, slots: 5, overdueMinutes: 45,
     jukebox: { available: true, on: true, app: "Music", state: tick % 10 < 7 ? "playing" : "paused", track: "Neon Afternoon", artist: "The Pixel Band", album: "Lounge Tapes",
       key: "demo", art: demoCover(), duration: 214, elapsed: 61 + tick * 2, at: Date.now() / 1000 }, manager: { name: "Alex", image: new URLSearchParams(location.search).get("manager") || "" },
     water: demoWater || (demoWater = { on: true, minutes: 25, start: 540, end: 1080, due: Date.now() / 1000 + 15 * 60 }),

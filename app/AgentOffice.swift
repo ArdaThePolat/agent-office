@@ -8,7 +8,7 @@
 // Configuration: ~/.config/agent-office/config.json, every key optional:
 //   { "officeState": "~/.local/state/agent-office",
 //     "reviews": { "state": "~/.local/state/pr-watch", "log": "~/Library/Logs/pr-watch.log",
-//                  "slots": 5, "overdueMinutes": 45, "bitbucketWorkspace": "<workspace>" },
+//                  "slots": 5, "overdueMinutes": 45, "githubOrg": "<org>" },
 //     "roomLabels": { "others": "MAIN OFFICE", "review": "REVIEW ROOM", "lounge": "LOUNGE" } }
 // Without a "reviews" block the review room is shown empty.
 // Settings (⌘,): "Keep on top", "Play a sound" and "Energy saver", all off unless turned on.
@@ -37,7 +37,7 @@ struct Config {
     var reviewLog: String? = nil
     var slots = 5
     var overdueMinutes = 45                               // a review desk running longer is flagged; 0: never
-    var workspace = ""
+    var githubOrg = ""                                    // the GitHub organization of the reviewed repos: PR links
     var planLowPercent = 20                               // under this % of the week left: a warning; 0: never
     var managerName = ""
     var managerImage = ""
@@ -95,7 +95,7 @@ struct Config {
             if let s = r["log"] as? String { c.reviewLog = expand(s) }
             if let n = r["slots"] as? Int { c.slots = n }
             if let n = r["overdueMinutes"] as? Int { c.overdueMinutes = max(0, n) }
-            if let w = r["bitbucketWorkspace"] as? String { c.workspace = w }
+            if let o = r["githubOrg"] as? String { c.githubOrg = o }
         }
         if let m = j["manager"] as? [String: Any] {
             if let s = m["name"] as? String { c.managerName = s }
@@ -230,7 +230,7 @@ func snapshot(_ cfg: Config) -> [String: Any] {
         reviewLog = Array(reviewLog.suffix(max(120, todays)))
     }
     return [
-        "now": now, "slots": cfg.slots, "overdueMinutes": cfg.overdueMinutes, "workspace": cfg.workspace,
+        "now": now, "slots": cfg.slots, "overdueMinutes": cfg.overdueMinutes, "githubOrg": cfg.githubOrg,
         "reviewRequests": cfg.reviewState != nil,           // the "add review" button needs a state folder to leave requests in
         "sessions": sessions, "reviews": reviews, "queue": queue, "waiting": waiting.map { $0 as Any } ?? NSNull(),
         "openPRs": openPRs.map { $0 as Any } ?? NSNull(),

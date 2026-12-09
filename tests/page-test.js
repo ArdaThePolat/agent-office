@@ -1,0 +1,68 @@
+// Page tests for web/office.html, run by tests/page-test.sh in headless Chrome. The page believes it
+// is inside the app: a stand-in records what it posts to the bridge (`reqs()` = the review requests).
+// `T(name, ok, detail)` records a check. Everything here is invented data.
+const iso = d => { const t = new Date(d); const z = n => String(n).padStart(2, "0"); return `${t.getFullYear()}-${z(t.getMonth() + 1)}-${z(t.getDate())} ${z(t.getHours())}:${z(t.getMinutes())}:${z(t.getSeconds())}`; };
+const logAt = (ms, text) => `${iso(Date.now() + ms)} [pr-watch] ${text}`;
+const baseRaw = () => ({ now: Date.now() / 1000, slots: 5, githubOrg: "acme", reviewRequests: true, sessions: [], reviews: [], queue: [], reviewLog: [], overdueMinutes: 45 });
+window.updateOffice(baseRaw()); draw();
+// ---- parsing
+const P = parsePR, J = JSON.stringify;
+T("a PR link", J(P("https://github.com/acme/web-app/pull/10")) === J({ org: "acme", name: "web-app", id: "10" }));
+T("a PR link on its files tab, with spaces around", P("  https://github.com/acme/web-app/pull/10/files  ").id === "10");
+T("a link with a query and a fragment", P("https://github.com/acme/deploy-scripts/pull/7?x=1#c").name === "deploy-scripts");
+T("repo#number", J(P("infra#146")) === J({ org: "", name: "infra", id: "146" }));
+T("a repo page is not a PR", P("https://github.com/acme/web-app") === null);
+T("an issue is not a PR", P("https://github.com/acme/web-app/issues/10") === null);
+T("a Bitbucket link is refused now", P("https://bitbucket.org/example/the-hive-ailab/pull-requests/532/overview") === null);
+T("another host that looks like github is refused", P("https://github.com.evil.example/a/b/pull/5") === null && P("https://notgithub.com/a/b/pull/5") === null);
+T("javascript: is refused", P("javascript:alert(1)") === null);
+T("a path-escape name is refused", P("../x#5") === null && P("a/b#5") === null);
+T("a huge number is refused", P("r#12345678901") === null);
+// ---- links on the review room
+T("prUrl builds the GitHub address", prUrl("web-app", 10) === "https://github.com/acme/web-app/pull/10", prUrl("web-app", 10));
+let raw = baseRaw();
+raw.reviews = ["web-app\tweb-app\t9\tabc\tDev\t10:00\t1\tFeat x"];
+raw.queue = ["infra\tinfra\t12\tx\tDev\tauto\tRelay"];
+raw.reviewLog = [logAt(-60000, "deploy-scripts#5 @ abcdef123456: posted comment 77 | result: No blockers | cost: $1.00")];
+raw.openPRs = ["deploy-scripts\tdeploy-scripts\t5\tDev\tA PR", "web-app\tweb-app\t9\tDev\tFeat x"];
+window.updateOffice(raw); draw();
+const urls = hits.map(h => h.url).filter(Boolean);
+T("a running review's desk links to its GitHub PR", urls.includes("https://github.com/acme/web-app/pull/9"), urls.join(" "));
+T("a queued PR links to its GitHub PR", urls.includes("https://github.com/acme/infra/pull/12"), urls.join(" "));
+T("a shelf entry links to its GitHub PR", urls.includes("https://github.com/acme/deploy-scripts/pull/5"), urls.join(" "));
+T("no link points at Bitbucket", !urls.some(u => u.includes("bitbucket")));
+const r2 = { ...raw, githubOrg: "" }; window.updateOffice(r2); draw();
+T("without githubOrg nothing links", hits.every(h => !h.url || !h.url.startsWith("https://github.com")), hits.map(h => h.url).filter(Boolean).join(" "));
+window.updateOffice(raw); draw();
+// ---- the dialog and the bridge
+T("the review room has the add-review hit", hits.some(h => h.addReview));
+openAddReview(); T("the dialog opens", addEl.style.display === "flex");
+addIn.value = "https://github.com/other-org/x/pull/1"; submitAddReview();
+T("another organization is refused, nothing sent", addMsg.className.includes("bad") && reqs().length === 0, addMsg.textContent);
+addIn.value = "https://bitbucket.org/example/the-hive-ailab/pull-requests/532/overview"; submitAddReview();
+T("a Bitbucket link is refused with the GitHub hint", addMsg.className.includes("bad") && addMsg.textContent.includes("GitHub PR link") && reqs().length === 0, addMsg.textContent);
+addIn.value = "nonsense"; submitAddReview();
+T("nonsense is refused, nothing sent", addMsg.className.includes("bad") && reqs().length === 0);
+addIn.value = "https://github.com/acme/web-app/pull/10"; submitAddReview();
+T("a good link is sent as reviewNow repo#number", reqs().length === 1 && reqs()[0].reviewNow === "web-app#10", J(reqs()));
+T("  and the dialog says it asked", addMsg.textContent.startsWith("Asked the reviewer for web-app#10"));
+let r3 = baseRaw(); r3.reviewLog = [logAt(-600000, "web-app#10: re-review asked from Agent Office; queued first")];
+window.updateOffice(r3);
+T("an old answer is ignored", addPending !== null);
+r3.reviewLog = [logAt(2000, "web-app#10: re-review asked from Agent Office; queued first")]; window.updateOffice(r3);
+T("queued first, a desk free: says it starts now", addPending === null && addMsg.className.includes("good") && addMsg.textContent.includes("starts on a free desk now"), addMsg.textContent);
+addIn.value = "web-app#10"; submitAddReview();
+r3 = baseRaw(); r3.slots = 1; r3.reviews = ["web-app\tweb-app\t9\tabc\tDev\t10:00\t1\tx"];
+r3.reviewLog = [logAt(2000, "web-app#10: re-review asked from Agent Office; queued first")]; window.updateOffice(r3);
+T("queued first, every desk busy: says it waits", addMsg.textContent.includes("every desk is busy"), addMsg.textContent);
+addIn.value = "web-app#10"; submitAddReview();
+r3.reviewLog = [logAt(2000, "web-app#10: re-review asked from Agent Office; already queued or running")]; window.updateOffice(r3);
+T("already queued: says so", addMsg.textContent.includes("already in the queue"), addMsg.textContent);
+addIn.value = "repo-x#5"; submitAddReview();
+r3.reviewLog = [logAt(2000, "repo-x#5: re-review asked from Agent Office, but GitHub could not be read; ignored")]; window.updateOffice(r3);
+T("ignored: shows the reviewer's reason", addMsg.className.includes("bad") && addMsg.textContent === "Not added: GitHub could not be read.", addMsg.textContent);
+addIn.value = "repo-y#6"; submitAddReview(); addPending.until = Date.now() / 1000 - 1; window.updateOffice(baseRaw());
+T("no answer in time: says so", addMsg.textContent.startsWith("No answer"), addMsg.textContent);
+const r4 = baseRaw(); r4.reviewRequests = false; window.updateOffice(r4); draw();
+T("without a review state folder there is no button", !hits.some(h => h.addReview));
+closeAddReview(); T("the dialog closes", addEl.style.display === "none");

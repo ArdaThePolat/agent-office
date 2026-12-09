@@ -115,7 +115,7 @@ Missing a prerequisite: `xcode-select --install` for the command-line tools, `br
   & Security → Automation).
 - **Review room** (optional): one desk per PR-review slot with repo, PR, owner, how long it has
   been running and, when the reviewer says, the model and effort it runs on, and a sofa for the
-  queue. Under the sofa, **＋ add review** takes a pasted Bitbucket PR link (or `repo#123`) and
+  queue. Under the sofa, **＋ add review** takes a pasted GitHub PR link (or `repo#123`) and
   puts that PR first in the queue; the dialog then says what the reviewer did with it (queued, already
   in the queue, or why it ignored it: not open, repo not watched). It needs a `reviews` state
   folder. On a low table in front of the sofa, an in-tray holds
@@ -503,7 +503,7 @@ file, not in the repository. Every key is optional.
   "room": { "name": "team-lounge", "password": "<password>", "host": false, "alwaysJoin": true,
             "address": "10.20.30.40" },
   "reviews": { "state": "~/.local/state/pr-watch", "log": "~/Library/Logs/pr-watch.log",
-               "slots": 5, "overdueMinutes": 45, "bitbucketWorkspace": "<workspace>" },
+               "slots": 5, "overdueMinutes": 45, "githubOrg": "<org>" },
   "sessionKinds": [
     { "startsWith": "You are running the automated PR review", "kind": "review",
       "repoAfter": "for the repo '", "title": "PR review: {repo}" },
@@ -572,9 +572,11 @@ file, not in the repository. Every key is optional.
 
   `slots` is the number of review desks. `overdueMinutes` (default 45, `0` turns it off) is how
   long a review may run before its desk is flagged.
-  `bitbucketWorkspace` makes a review desk and a shelf entry link to the Bitbucket PR; the shelf
-  only has the log's repo name, so it is used as the slug. Without a `reviews` block the review
-  room stays empty.
+  `githubOrg` is the GitHub organization of the reviewed repos: it makes a review desk, a queued PR
+  and a shelf entry link to `https://github.com/<org>/<repo>/pull/<number>` (the shelf only has the
+  log's repo name, so it is used as the repo), and it limits **add review** to that organization.
+  Without it nothing links and add review takes any organization's link. The old
+  `bitbucketWorkspace` key is no longer read. Without a `reviews` block the review room stays empty.
 - **`roomLabels`** renames the plaques on the walls: `others`, `review` and `lounge`, each a short
   line (24 characters at most, shown in capitals), e.g. `{ "others": "MAIN OFFICE" }`. A plaque
   stops before the room's first window or picture: a name too long for that wall space (in a narrow
