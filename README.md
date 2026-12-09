@@ -576,7 +576,7 @@ file, not in the repository. Every key is optional.
   and a shelf entry link to `https://github.com/<org>/<repo>/pull/<number>` (the shelf only has the
   log's repo name, so it is used as the repo), and it limits **add review** to that organization.
   Without it nothing links and add review takes any organization's link. The old
-  `bitbucketWorkspace` key is no longer read. Without a `reviews` block the review room stays empty.
+  `bitbucketWorkspace` key is no longer read: while it is still in the config and `githubOrg` is not, the review room shows an amber "⚠ PR links off: set reviews.githubOrg" by the desk count (hover it for what to change). Without a `reviews` block the review room stays empty.
 - **`roomLabels`** renames the plaques on the walls: `others`, `review` and `lounge`, each a short
   line (24 characters at most, shown in capitals), e.g. `{ "others": "MAIN OFFICE" }`. A plaque
   stops before the room's first window or picture: a name too long for that wall space (in a narrow

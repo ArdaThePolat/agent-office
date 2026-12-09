@@ -2,6 +2,13 @@
 
 Newest first: date, command, setup, what ran, the numbers, failed runs included.
 
+## 2026-12-09: warning for the old bitbucketWorkspace key
+
+- Change: when the `reviews` config still has `bitbucketWorkspace` and no `githubOrg`, the review room shows an amber "⚠ PR links off: set reviews.githubOrg" by the desk count, with a tooltip saying what to change. (The owner's config had the old key after v0.18.0: no PR links, no "Open the PR".)
+- Command: `tests/page-test.sh`: 40 checks, all passed (3 new: warning with the old key; none once `githubOrg` is set; none when nothing was configured).
+- Dev app (`scripts/build-app.sh --dev`, scratch review state with only `bitbucketWorkspace`, config reset to `{}` afterwards): built; the warning is drawn under the desk count, readable, not over a desk.
+- Not run: hovering the tooltip in the dev app.
+
 ## 2026-12-09: right-click "Cancel the review"
 
 - Change: right-click a review desk, a queued PR or an open PR on the shelf offers **Cancel the review**;

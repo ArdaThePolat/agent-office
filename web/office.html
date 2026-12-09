@@ -479,7 +479,7 @@ function build(raw) {
   if (raw.jukebox) loadJukeArt(raw.jukebox);
   return { now: raw.now || Date.now() / 1000, reviews, queue, waiting, manualReviews, all, others: visible.slice(0, MAX_SESSIONS),
            overflow: Math.max(0, visible.length - MAX_SESSIONS), hiddenCount: all.filter(s => at.get(s.id) === "hidden").length, lounge,
-           events, finished: shelf, inReview, today, githubOrg: raw.githubOrg || "", reviewRequests: !!raw.reviewRequests, slots: raw.slots || 5, overdue: raw.overdueMinutes ?? 45, jukebox: raw.jukebox || null, water: heldWater(raw.water),
+           events, finished: shelf, inReview, today, githubOrg: raw.githubOrg || "", legacyOrgKey: !!raw.legacyOrgKey, reviewRequests: !!raw.reviewRequests, slots: raw.slots || 5, overdue: raw.overdueMinutes ?? 45, jukebox: raw.jukebox || null, water: heldWater(raw.water),
            manager: raw.manager && (raw.manager.image || raw.manager.name || raw.manager.hasImage) ? raw.manager : null,
            roomLabels: raw.roomLabels && typeof raw.roomLabels === "object" ? raw.roomLabels : {} };
 }
@@ -929,6 +929,12 @@ function draw() {
   if (L.mw) drawManager(L);
   const active = snap.reviews.length + snap.manualReviews.length;
   label(`${active}/${n} desks · ${snap.queue.length} waiting`, (L.bx - 13) * P, (WALL + 2) * P, "#f1ebe2", 10, "right");
+  // The config still names the old Bitbucket workspace: PRs cannot link until reviews.githubOrg is set.
+  if (snap.legacyOrgKey && !snap.githubOrg) {
+    const wx = (L.bx - 13) * P, ww = 150;
+    label("⚠ PR links off: set reviews.githubOrg", wx, (WALL + 5.5) * P, "#ffb85c", 9, "right");
+    hits.push({ x: wx - ww * 1.6, y: (WALL + 3.5) * P, w: ww * 1.6, h: 3 * P, tip: "The config has reviews.bitbucketWorkspace, which is no longer read.\nReplace it with \"githubOrg\": \"<your GitHub org>\" in ~/.config/agent-office/config.json\nso desks and the queue can link to GitHub." });
+  }
   const desks = snap.reviews.map(r => ({ id: "r:" + r.slug + r.id, top: `${r.name}#${r.id}`, sub: r.author, title: r.title, since: r.started,
       // the reviewer's model and effort, like a session's in the others room; the tier when it has one
       me: [modelName(r.model), r.effort].filter(Boolean).join(" · "), tier: r.tier,
