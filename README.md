@@ -121,7 +121,7 @@ Missing a prerequisite: `xcode-select --install` for the command-line tools, `br
   folder. On a low table in front of the sofa, an in-tray holds
   what waits for your 👍/👎 on Slack: its stack grows with the count, amber with a number when
   something is there, empty when nothing is. Hover it for the list; a click opens the first PR,
-  a right-click any of them. Right-click a desk, a queued PR or an open PR on the shelf for **Cancel the review**: the app leaves `<repo>#<pr>.cancel` in `requests/`, and the reviewer drops the PR from its queue, stops a running review and skips the PR until its next push (`reviewer remove`). A review running longer than `overdueMinutes` (45 by
+  a right-click any of them. Under **add review**, **⏸ pause** stops the reviewer from picking up PRs (it leaves `paused` in the state folder; reviews already running finish and the queue waits; the room says ⏸ PAUSED) and turns into **▶ resume**; **⟳ sync** makes it look at the open PRs now instead of at its next poll (`requests/sync`). Both need a reviewer that reads those files. Right-click a desk, a queued PR or an open PR on the shelf for **Cancel the review**: the app leaves `<repo>#<pr>.cancel` in `requests/`, and the reviewer drops the PR from its queue, stops a running review and skips the PR until its next push (`reviewer remove`). A review running longer than `overdueMinutes` (45 by
   default) gets a red frame and a ⚠ by its time: it may be stuck. A shelf along the front holds the
   last finished reviews, newest first (up to 5, fewer on a narrow window): PR, how long ago, and
   the result and cost when the reviewer logs them; green posted, amber asked you on Slack, grey

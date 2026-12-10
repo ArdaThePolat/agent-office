@@ -61,6 +61,26 @@ T("with githubOrg set there is no warning", !hits.some(warnHit));
 window.updateOffice({ ...raw, githubOrg: "", legacyOrgKey: false }); draw();
 T("no old key, no org: no warning (nothing was configured)", !hits.some(warnHit));
 window.updateOffice(raw); draw();
+// ---- pause / resume and sync
+const ctl = () => hits.filter(h => "reviewControl" in h).map(h => h.reviewControl);
+T("running: the buttons are pause and sync", JSON.stringify(ctl()) === JSON.stringify(["pause", "sync"]), JSON.stringify(ctl()));
+function clickHit(h) {
+  const r = cv.getBoundingClientRect(), sx = r.width / cv.width, sy = r.height / cv.height;
+  cv.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: r.left + (h.x + h.w / 2) * sx, clientY: r.top + (h.y + h.h / 2) * sy }));
+}
+window.__sent.length = 0; clickHit(hits.find(h => h.reviewControl === "pause"));
+T("clicking pause sends reviewControl: pause", window.__sent.some(m => m.reviewControl === "pause"), JSON.stringify(window.__sent));
+window.__sent.length = 0; clickHit(hits.find(h => h.reviewControl === "sync"));
+T("clicking sync sends reviewControl: sync", window.__sent.some(m => m.reviewControl === "sync"), JSON.stringify(window.__sent));
+window.updateOffice({ ...raw, reviewPaused: true }); draw();
+T("paused: the button is resume and sync is off", JSON.stringify(ctl()) === JSON.stringify(["resume", null]), JSON.stringify(ctl()));
+window.__sent.length = 0; clickHit(hits.find(h => h.reviewControl === null));
+T("clicking the off sync sends nothing", window.__sent.length === 0, JSON.stringify(window.__sent));
+window.__sent.length = 0; clickHit(hits.find(h => h.reviewControl === "resume"));
+T("clicking resume sends reviewControl: resume", window.__sent.some(m => m.reviewControl === "resume"));
+window.updateOffice({ ...raw, reviewRequests: false }); draw();
+T("without a review state folder there are no control buttons", ctl().length === 0);
+window.updateOffice(raw); draw();
 // ---- the dialog and the bridge
 T("the review room has the add-review hit", hits.some(h => h.addReview));
 openAddReview(); T("the dialog opens", addEl.style.display === "flex");
