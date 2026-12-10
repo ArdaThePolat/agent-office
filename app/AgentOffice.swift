@@ -234,6 +234,9 @@ func snapshot(_ cfg: Config) -> [String: Any] {
     return [
         "now": now, "slots": cfg.slots, "overdueMinutes": cfg.overdueMinutes, "githubOrg": cfg.githubOrg, "legacyOrgKey": cfg.legacyOrgKey,
         "reviewRequests": cfg.reviewState != nil,           // the "add review" button needs a state folder to leave requests in
+        // the reviewer's pause file and poll lock: the pause / resume button and whether a poll is running
+        "reviewPaused": cfg.reviewState.map { FileManager.default.fileExists(atPath: $0 + "/paused") } ?? false,
+        "reviewPolling": cfg.reviewState.map { FileManager.default.fileExists(atPath: $0 + "/lock") } ?? false,
         "sessions": sessions, "reviews": reviews, "queue": queue, "waiting": waiting.map { $0 as Any } ?? NSNull(),
         "openPRs": openPRs.map { $0 as Any } ?? NSNull(),
         "officeEvents": Array(lines(cfg.officeState + "/events.log", tailBytes: 16_000).suffix(60)),
@@ -545,6 +548,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     /// folder's `requests/`. The reviewer queues it and removes the file (see README, `requests/`).
     /// With `cancel`, the file is `<repo>#<number>.cancel`: the reviewer drops the PR from its queue and
     /// stops its running review, as `reviewer remove` does.
+    /// Pause, resume or sync the PR reviewer through its state folder (its README: `paused`,
+    /// `requests/sync`): pause leaves `paused` (polls do nothing, running reviews finish), resume removes
+    /// it and asks for a sync, sync leaves `requests/sync` (the reviewer looks at the open PRs now).
+    func reviewControl(_ what: String) {
+        guard let rs = Config.load().reviewState else { return }
+        let fm = FileManager.default, req = rs + "/requests"
+        func askSync() {
+            try? fm.createDirectory(atPath: req, withIntermediateDirectories: true)
+            fm.createFile(atPath: req + "/sync", contents: Data())
+        }
+        switch what {
+        case "pause":
+            let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd HH:mm:ss"
+            fm.createFile(atPath: rs + "/paused", contents: (f.string(from: Date()) + "\n").data(using: .utf8))
+        case "resume": try? fm.removeItem(atPath: rs + "/paused"); askSync()
+        case "sync": askSync()
+        default: break
+        }
+    }
+
     func requestReview(_ pr: String, cancel: Bool = false) {
         guard let rs = Config.load().reviewState,
               pr.range(of: "^[A-Za-z0-9._-]{1,100}#[0-9]{1,9}$", options: .regularExpression) != nil else { return }
@@ -583,6 +606,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         if body["settings"] == "open" { DispatchQueue.main.async { self.showSettings() } }   // the ⚙ button
         if body["welcome"] == "done" { defaults.set(true, forKey: "welcomed") }
         if let a = body["water"] { waterAnswered(a) }   // the water card's Done / Later, the desk glass's toggle (Water.swift)
+        if let c = body["reviewControl"] { reviewControl(c) }   // the review room's pause / resume / sync buttons
         if let pr = body["reviewCancel"] { requestReview(pr, cancel: true) }   // right-click "Cancel the review"
         if let pr = body["reviewNow"] { requestReview(pr) }   // a PR dragged from "in review" to a desk
         if let j = body["jukebox"] { jukebox.control(j) }   // previous | playpause | next

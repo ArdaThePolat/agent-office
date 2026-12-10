@@ -218,7 +218,7 @@ const STALL_AFTER = 10 * 60;          // working with no heartbeat this long rea
 const WAIT_WARN = 10 * 60, WAIT_LATE = 30 * 60;   // waiting for you this long turns orange, then red
 const WALL = 16;                      // height of a room's back wall, in art pixels
 const SHELF_MAX = 5;                  // finished reviews on the review room's shelf, at most
-let snap = null, hits = [], frame = 0, energy = false;
+let snap = null, hits = [], frame = 0, energy = false, syncAskedAt = 0;   // syncAskedAt: the sync button's "syncing…"
 // a PR's page on GitHub, or "" when the config names no organization (the reviewer logs only the repo and number)
 const prUrl = (repo, id) => snap && snap.githubOrg ? `https://github.com/${snap.githubOrg}/${repo}/pull/${id}` : "";
 const bridge = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.office;
@@ -479,7 +479,7 @@ function build(raw) {
   if (raw.jukebox) loadJukeArt(raw.jukebox);
   return { now: raw.now || Date.now() / 1000, reviews, queue, waiting, manualReviews, all, others: visible.slice(0, MAX_SESSIONS),
            overflow: Math.max(0, visible.length - MAX_SESSIONS), hiddenCount: all.filter(s => at.get(s.id) === "hidden").length, lounge,
-           events, finished: shelf, inReview, today, githubOrg: raw.githubOrg || "", legacyOrgKey: !!raw.legacyOrgKey, reviewRequests: !!raw.reviewRequests, slots: raw.slots || 5, overdue: raw.overdueMinutes ?? 45, jukebox: raw.jukebox || null, water: heldWater(raw.water),
+           events, finished: shelf, inReview, today, githubOrg: raw.githubOrg || "", legacyOrgKey: !!raw.legacyOrgKey, reviewRequests: !!raw.reviewRequests, reviewPaused: !!raw.reviewPaused, reviewPolling: !!raw.reviewPolling, slots: raw.slots || 5, overdue: raw.overdueMinutes ?? 45, jukebox: raw.jukebox || null, water: heldWater(raw.water),
            manager: raw.manager && (raw.manager.image || raw.manager.name || raw.manager.hasImage) ? raw.manager : null,
            roomLabels: raw.roomLabels && typeof raw.roomLabels === "object" ? raw.roomLabels : {} };
 }
@@ -875,7 +875,7 @@ function layout() {
   const W = Math.max(320, wrap.clientWidth), cols = Math.floor(W / P);
   // the review room grows a little for the shelf of finished reviews (the manager's room is tall enough)
   const shelves = (snap.finished.length ? 1 : 0) + (snap.inReview.length ? 1 : 0);
-  const reviewH = Math.max((snap.manager ? 108 + 5 * extraLimits().length : shelves ? 92 : 82) + (shelves > 1 ? 15 : 0), snap.reviewRequests ? 98 : 0), teamW = 64, loungeH = 70;
+  const reviewH = Math.max((snap.manager ? 108 + 5 * extraLimits().length : shelves ? 92 : 82) + (shelves > 1 ? 15 : 0), snap.reviewRequests ? (snap.waiting ? 110 : 98) : 0), teamW = 64, loungeH = 70;
   // with a room set up (joined or not), the chat is docked on the others room's right side
   const chatWide = room.status !== "off" && cols >= 240;
   const chatW = chatWide && !chatHidden ? Math.min(112, Math.max(92, Math.floor(cols * 0.26))) : 0;
@@ -928,7 +928,7 @@ function draw() {
   const cols = L.cols, n = snap.slots, deskArea = L.bx - 8 - L.rx, slotW = Math.floor(deskArea / n);
   if (L.mw) drawManager(L);
   const active = snap.reviews.length + snap.manualReviews.length;
-  label(`${active}/${n} desks · ${snap.queue.length} waiting`, (L.bx - 13) * P, (WALL + 2) * P, "#f1ebe2", 10, "right");
+  label(`${snap.reviewPaused ? "⏸ PAUSED · " : ""}${active}/${n} desks · ${snap.queue.length} waiting`, (L.bx - 13) * P, (WALL + 2) * P, snap.reviewPaused ? "#ffd27a" : "#f1ebe2", 10, "right");
   // The config still names the old Bitbucket workspace: PRs cannot link until reviews.githubOrg is set.
   if (snap.legacyOrgKey && !snap.githubOrg) {
     const wx = (L.bx - 13) * P, ww = 150;
@@ -1016,6 +1016,15 @@ function draw() {
     label("＋ add review", (sx + bw / 2) * P, (by + 1.2) * P, "#d9f2e8", 10, "center");
     hits.push({ x: sx * P, y: by * P, w: bw * P, h: bh * P, addReview: true,
       tip: "Add a PR to the review queue\nclick, then paste its GitHub link: it goes first and gets a desk as soon as one is free" });
+    // pause / resume and sync, side by side under it
+    const cy = by + bh + 2, hw = Math.floor((bw - 2) / 2), syncing = syncAskedAt && Date.now() - syncAskedAt < 15000;
+    const btn = (x, w, text, fg, edge) => { px(x, cy, w, bh, "#2b2733"); px(x, cy, w, 1, edge); px(x, cy + bh - 1, w, 1, edge); px(x, cy, 1, bh, edge); px(x + w - 1, cy, 1, bh, edge); label(text, (x + w / 2) * P, (cy + 1.2) * P, fg, 10, "center"); };
+    btn(sx, hw, snap.reviewPaused ? "▶ resume" : "⏸ pause", snap.reviewPaused ? "#ffd27a" : "#d9f2e8", snap.reviewPaused ? "#ffb85c" : "#8fd6b4");
+    hits.push({ x: sx * P, y: cy * P, w: hw * P, h: bh * P, reviewControl: snap.reviewPaused ? "resume" : "pause",
+      tip: snap.reviewPaused ? "The reviewer is paused: no PR is picked up\nclick: resume, and look at the open PRs now" : "Pause the reviewer\nreviews already running finish; nothing new starts and the queue waits" });
+    btn(sx + bw - hw, hw, syncing ? "⟳ asked" : "⟳ sync", snap.reviewPaused ? "#8a8296" : "#d9f2e8", snap.reviewPaused ? "#5a5266" : "#8fd6b4");
+    hits.push({ x: (sx + bw - hw) * P, y: cy * P, w: hw * P, h: bh * P, reviewControl: snap.reviewPaused ? null : "sync",
+      tip: snap.reviewPaused ? "Resume first: a paused reviewer does not look" : "Look at the open PRs now instead of at the next poll" + (snap.reviewPolling ? "\na poll is running: it looks within seconds" : "") });
   }
   // the shelves: reviewed PRs still open ("in review") and finished ones ("recent"), newest first
   if (L.shelfOpen) drawShelf(L.shelfOpen, snap.inReview, "IN REVIEW");
@@ -2160,7 +2169,7 @@ cv.addEventListener("mousemove", ev => {
   if (!h) { tip.style.display = "none"; cv.style.cursor = "default"; return; }
   tip.textContent = h.tip; tip.style.display = "block";
   tip.style.left = Math.min(ev.clientX + 12, window.innerWidth - 330) + "px"; tip.style.top = (ev.clientY + 12) + "px";
-  cv.style.cursor = h.url || h.reveal || h.goto || h.juke || h.lights || h.session || h.chat || h.stats || h.water || h.profile || h.addReview || (h.self && mySpot) ? "pointer" : "default";
+  cv.style.cursor = h.url || h.reveal || h.goto || h.juke || h.lights || h.session || h.chat || h.stats || h.water || h.profile || h.addReview || h.reviewControl || (h.self && mySpot) ? "pointer" : "default";
 });
 cv.addEventListener("mouseleave", () => { tip.style.display = "none"; });
 const ghost = document.createElement("div");
@@ -2185,7 +2194,7 @@ window.addEventListener("mouseup", ev => {
     bridge.postMessage({ reviewNow: d.pr }); requested[d.pr] = Date.now() / 1000;
   }
 });
-cv.addEventListener("click", ev => { if (skipClick) { skipClick = false; return; } const h = hitAt(ev); if (!h) return; if (h.profile) { if (bridge) bridge.postMessage({ profile: "edit" }); } else if (h.juke) { if (bridge) bridge.postMessage({ jukebox: h.juke }); } else if (h.lights) setJukeLights(!jukeLights); else if (h.session) openSession(h.session); else if (h.water) toggleWater(); else if (h.stats) toggleStats(true); else if (h.addReview) openAddReview(); else if (h.chat) toggleChat(true); else if (h.mate) mateMenu(ev, h.mate); else if (h.goto) setMySpot(h.goto); else if (h.self) { if (mySpot) setMySpot(mySpot); } else act(h); });
+cv.addEventListener("click", ev => { if (skipClick) { skipClick = false; return; } const h = hitAt(ev); if (!h) return; if (h.profile) { if (bridge) bridge.postMessage({ profile: "edit" }); } else if (h.juke) { if (bridge) bridge.postMessage({ jukebox: h.juke }); } else if (h.lights) setJukeLights(!jukeLights); else if (h.session) openSession(h.session); else if (h.water) toggleWater(); else if (h.stats) toggleStats(true); else if (h.addReview) openAddReview(); else if (h.reviewControl) { if (bridge) bridge.postMessage({ reviewControl: h.reviewControl }); if (h.reviewControl !== "pause") syncAskedAt = Date.now(); draw(); } else if (h.chat) toggleChat(true); else if (h.mate) mateMenu(ev, h.mate); else if (h.goto) setMySpot(h.goto); else if (h.self) { if (mySpot) setMySpot(mySpot); } else act(h); });
 
 // Right-click: hide an agent, open its PR or folder, or bring hidden agents back.
 function closeMenu() { menu.style.display = "none"; }

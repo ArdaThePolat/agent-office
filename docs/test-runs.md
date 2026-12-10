@@ -2,6 +2,13 @@
 
 Newest first: date, command, setup, what ran, the numbers, failed runs included.
 
+## 2026-12-10: pause / resume and sync buttons
+
+- Change: two buttons under **add review**: ⏸ pause / ▶ resume (writes or removes `<state>/paused`; resume also leaves `requests/sync`) and ⟳ sync (`requests/sync`; off while paused). The desk count reads "⏸ PAUSED · …" while paused.
+- Command: `tests/page-test.sh`: 47 checks, all passed (7 new: pause and sync when running, each click's bridge message, resume and a dead sync when paused, no buttons without a state folder).
+- Dev app (scratch state folder, config reset to `{}` afterwards): clicked pause → `paused` written, room shows PAUSED, resume and a grey sync; clicked resume → `paused` removed and `requests/sync` written; clicked sync → `requests/sync` written. "⟳ syncing…" did not fit its half button; it now says "⟳ asked" (page test rerun: 47 ok, build compiles).
+- Not run: against the live reviewer (needs koi-pr-management's pause/sync change).
+
 ## 2026-12-09: warning for the old bitbucketWorkspace key
 
 - Change: when the `reviews` config still has `bitbucketWorkspace` and no `githubOrg`, the review room shows an amber "⚠ PR links off: set reviews.githubOrg" by the desk count, with a tooltip saying what to change. (The owner's config had the old key after v0.18.0: no PR links, no "Open the PR".)
