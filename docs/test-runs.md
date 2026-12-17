@@ -2,6 +2,14 @@
 
 Newest first: date, command, setup, what ran, the numbers, failed runs included.
 
+## 2026-12-17: Codex and Antigravity sessions in the others room
+
+- Change: `hook/agent-office-agent-hook.sh` writes the same session file as the Claude hook, with `agent`; `scripts/install-agent-hooks.sh` registers it; the page labels those desks.
+- Command: `tests/agent-hook-test.sh` (scratch HOME): 21 checks, all passed. The first run failed 3 installer checks: an apostrophe written as \u0027 reached the file as a literal quote; now `@sh`.
+- Command: `tests/page-test.sh`: see the run below (3 new checks).
+- Formats: Antigravity's bundled hooks doc; Codex hooks docs and the schemas in its binary.
+- Not run: with a real Codex or Antigravity session.
+
 ## 2026-12-10: pause / resume and sync buttons
 
 - Change: two buttons under **add review**: ⏸ pause / ▶ resume (writes or removes `<state>/paused`; resume also leaves `requests/sync`) and ⟳ sync (`requests/sync`; off while paused). The desk count reads "⏸ PAUSED · …" while paused.

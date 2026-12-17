@@ -5,6 +5,14 @@ const iso = d => { const t = new Date(d); const z = n => String(n).padStart(2, "
 const logAt = (ms, text) => `${iso(Date.now() + ms)} [pr-watch] ${text}`;
 const baseRaw = () => ({ now: Date.now() / 1000, slots: 5, githubOrg: "acme", reviewRequests: true, sessions: [], reviews: [], queue: [], reviewLog: [], overdueMinutes: 45 });
 window.updateOffice(baseRaw()); draw();
+// ---- other agents in the others room
+const sess = (id, agent, title) => ({ id, agent, kind: "session", title, cwd: "/w/" + title, state: "working", since: Date.now() / 1000 - 60, updated: Date.now() / 1000, beat: Date.now() / 1000, pid: 0, origin: { app: "other", bundle: "x", tty: "" }, subagents: {} });
+window.updateOffice({ ...baseRaw(), sessions: [sess("a-1", "antigravity", "site"), sess("c-1", "codex", "parser")] }); draw();
+const desks = hits.filter(h => h.session);
+T("a Codex and an Antigravity session each get a desk", desks.length === 2, String(desks.length));
+T("their tooltips name the agent", desks.some(h => h.tip.includes("· Antigravity")) && desks.some(h => h.tip.includes("· Codex")), desks.map(h => h.tip.split("\n")[0]).join(" | "));
+T("no 'runs in other' for them", desks.every(h => !h.tip.includes("runs in")));
+window.updateOffice(baseRaw()); draw();
 // ---- parsing
 const P = parsePR, J = JSON.stringify;
 T("a PR link", J(P("https://github.com/acme/web-app/pull/10")) === J({ org: "acme", name: "web-app", id: "10" }));
