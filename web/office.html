@@ -256,6 +256,8 @@ function modelName(m) {
   if (!p[0]) return "";
   return p[0][0].toUpperCase() + p[0].slice(1) + (p.length > 1 ? " " + p.slice(1).join(".") : "");
 }
+const AGENT = { codex: "Codex", antigravity: "Antigravity" };   // sessions of other agents (hook/agent-office-agent-hook.sh)
+const agentName = s => s && AGENT[s.agent] || "";
 const ORIGIN = { terminal: "Terminal", iterm: "iTerm", "vscode-terminal": "VS Code terminal", "vscode-panel": "VS Code panel",
                  desktop: "Claude app", headless: "headless", other: "a terminal" };
 const AGENT_COLOR = { running: "#5fbf7f", waiting: "#ffb347", pending: "#8ea3ad", idle: "#9a94ad", failed: "#e06c6c" };
@@ -1038,7 +1040,7 @@ function draw() {
     (cols - L.chatW - 3) * P, (oy + WALL + 2) * P, needs ? "#ffc370" : "#f1ebe2", 10, "right");
   dockChat(L);
   dockPeople(L);
-  if (!snap.others.length) label(snap.lounge.length ? "everyone is on a break" : snap.hiddenCount ? "everyone is hidden — right-click to show them" : "no Claude sessions running",
+  if (!snap.others.length) label(snap.lounge.length ? "everyone is on a break" : snap.hiddenCount ? "everyone is hidden — right-click to show them" : "no agent sessions running",
     24 * P, (oy + WALL + 8) * P, "#d9cfc3", 10);
   for (const c of L.cells) {
     const s = c.s, x = c.x, y = c.y, st = shown(s), tk = team(s.cwd), cx = x + 26;
@@ -1073,7 +1075,7 @@ function draw() {
     const ago = st === "stalled" ? mins(snap.now - s.beat) : s.since ? mins(snap.now - s.since) : "";
     label(clip(`${base(s.cwd)} · ${STATE_WORD[st] || st}${ago ? " " + ago : ""}`, chars + 2), x * P, (ly + 5.4) * P, "#d9cfc3", 9);
     const pct = s.live && s.live.context && s.live.context.percent;
-    const me = [modelName(s.model || (s.live && s.live.model)), s.effort].filter(Boolean).join(" · ");
+    const me = [agentName(s), modelName(s.model || (s.live && s.live.model)), s.effort].filter(Boolean).join(" · ");
     const third = clip(me, pct != null ? chars - 9 : chars + 2);
     g.font = "9px Menlo, monospace";
     let gx = x * P;
@@ -1086,12 +1088,12 @@ function draw() {
       text(t, gx + gw + 4, gy - 2.5, ctxColor(pct), 9);
     }
     hits.push({ x: (x - 3) * P, y: y * P, w: (L.teamW - 6) * P, h: (c.h - 3) * P, session: s,
-      tip: `${s.title || "untitled"}\n${s.cwd}\n${STATE_WORD[st] || st}${ago ? " for " + ago : ""}${waited != null ? " (since " + hhmm(s.since) + ")" : ""}` +
+      tip: `${s.title || "untitled"}${agentName(s) ? " · " + agentName(s) : ""}\n${s.cwd}\n${STATE_WORD[st] || st}${ago ? " for " + ago : ""}${waited != null ? " (since " + hhmm(s.since) + ")" : ""}` +
         (st === "crashed" ? `\nits turn ended on an API error at ${hhmm(s.since)} (a network drop does this);\nsend it a message to carry on. Clears by itself after ${CRASH_FRESH / 60} min.` : "") +
         (s.model ? `\n${modelName(s.model)}${s.effort ? ", effort " + s.effort : ""}` : "") +
         (pct != null ? `\ncontext ${Math.round(pct)}%${s.live.costUsd != null ? " · $" + s.live.costUsd.toFixed(2) : ""}` : "") +
         (subs.length ? `\nsubagents: ${subs.map(a => (a.type || "agent") + (a.status ? " (" + a.status + ")" : "")).join(", ")}` : "") +
-        `\n${s.origin && s.origin.app ? "runs in " + (ORIGIN[s.origin.app] || s.origin.app) + " · " : ""}click: open it · right-click: more`,
+        `\n${s.origin && s.origin.app && !agentName(s) ? "runs in " + (ORIGIN[s.origin.app] || s.origin.app) + " · " : ""}click: open it · right-click: more`,
       reveal: s.cwd });
   }
   const notes = [];
@@ -2205,7 +2207,7 @@ document.addEventListener("contextmenu", ev => {
   if (h && h.session) {
     head = h.session.title || "untitled";
     const where = h.session.origin && ORIGIN[h.session.origin.app];
-    items.push([where && where !== "headless" ? `Open in ${where}` : "Open the session", () => openSession(h.session)]);
+    items.push([agentName(h.session) ? `Open ${agentName(h.session)}` : where && where !== "headless" ? `Open in ${where}` : "Open the session", () => openSession(h.session)]);
     items.push(["Reveal folder", () => act(h)]);
     items.push(["Copy session id", () => bridge ? bridge.postMessage({ copy: h.session.id }) : navigator.clipboard && navigator.clipboard.writeText(h.session.id)]);
     const rel = hidden[h.session.id] && hidden[h.session.id].release;

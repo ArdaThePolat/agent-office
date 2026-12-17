@@ -577,6 +577,13 @@ file, not in the repository. Every key is optional.
   log's repo name, so it is used as the repo), and it limits **add review** to that organization.
   Without it nothing links and add review takes any organization's link. The old
   `bitbucketWorkspace` key is no longer read: while it is still in the config and `githubOrg` is not, the review room shows an amber "⚠ PR links off: set reviews.githubOrg" by the desk count (hover it for what to change). Without a `reviews` block the review room stays empty.
+- **Codex and Antigravity** sessions can sit in the others room too: `scripts/install-agent-hooks.sh`
+  (`--dry-run` shows the change, `--uninstall` removes it) adds `hook/agent-office-agent-hook.sh` to
+  `~/.codex/hooks.json` and `~/.gemini/config/hooks.json`, next to your own hooks. Codex runs a new
+  hook only after you trust it (`/hooks` in the CLI, Settings > Hooks in the app); whether its desktop
+  app and VS Code extension run trusted hooks has an open report (openai/codex#21639). Antigravity has
+  no event for a permission question or a closed conversation: no "needs you" there, and its session is
+  forgotten 12 h after its last event. No prompt or tool input is recorded.
 - **`roomLabels`** renames the plaques on the walls: `others`, `review` and `lounge`, each a short
   line (24 characters at most, shown in capitals), e.g. `{ "others": "MAIN OFFICE" }`. A plaque
   stops before the room's first window or picture: a name too long for that wall space (in a narrow
