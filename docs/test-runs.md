@@ -2,6 +2,13 @@
 
 Newest first: date, command, setup, what ran, the numbers, failed runs included.
 
+## 2026-12-23: office pets
+
+- Change: `web/pets.js` (14 pixel pets, up to 4, wandering, petting, treats, naps, calling, a visit when a session waits), the 🐾 button and picker; `scripts/build-app.sh` bundles the file.
+- Command: `tests/page-test.sh`: 67 checks, all passed (17 new: picker, limit, naming, petting, right-click menu, 40 minutes of simulated walking through all four rooms without leaving the office, the visit, calling, sending home). First run: 2 failures, one a test variable shadowing `P`, one a wrong expectation after waking.
+- Looked at: headless Chrome screenshots of every sprite, the office with four pets, the picker. Dev build compiles and contains `pets.js`.
+- Not run: in the app's web view by hand (clicks, names surviving a restart).
+
 ## 2026-12-17: Codex and Antigravity sessions in the others room
 
 - Change: `hook/agent-office-agent-hook.sh` writes the same session file as the Claude hook, with `agent`; `scripts/install-agent-hooks.sh` registers it; the page labels those desks.

@@ -410,6 +410,15 @@ ends them.
 - A paste into a program that is not reading its input (a dev server, `sleep`) waits until it reads,
   without holding up the app; beyond 1 MB the rest of it is dropped, as a terminal does.
 
+## Office pets
+
+**🐾 Pets** (top right) picks up to four: dog, cat, bunny, hamster, canary, parrot, duck, penguin,
+hedgehog, armadillo, axolotl, capybara, turtle and fox, each with a name you can change. They wander the
+office and go in and out by the doors: they sit by desks and reviews, drop in on the manager and nap in the
+lounge; one comes to tell you when a session starts waiting for you. **Click** a pet to pet it;
+**right-click** it for a treat or nap time, or an empty bit of floor to call them over. The energy saver
+keeps them still. The choice is kept on this Mac only.
+
 ## Settings
 
 Agent Office → Settings… (⌘,), or the **⚙ Settings** button at the top right, next to Stats:

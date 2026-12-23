@@ -31,6 +31,20 @@
     background: #2a2329e6; border: 1px solid #5a4a3e; border-radius: 4px; padding: 3px 8px; cursor: pointer; display: none; }
   .topBtn:hover { background: #3a302c; }
   #statsBtn { right: 10px; display: block; }
+  #petBtn { display: block; }
+  #pets { position: fixed; inset: 0; z-index: 22; display: none; align-items: center; justify-content: center; background: rgba(10,8,12,0.6); }
+  #pets .card { background: var(--panel); border: 3px solid var(--line); border-radius: 8px; padding: 14px 16px; width: min(620px, calc(100vw - 32px)); max-height: calc(100vh - 40px); overflow: auto; box-sizing: border-box; }
+  #pets h1 { font-size: 15px; margin: 0 0 10px; color: #ffc370; }
+  #pets .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+  #pets .petcard { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 4px; border: 2px solid #4a3d36; border-radius: 6px; cursor: pointer; background: #2c252b; }
+  #pets .petcard:hover { background: #3a302c; }
+  #pets .petcard.on { border-color: #8fd6b4; background: #24342d; }
+  #pets .petcard canvas { image-rendering: pixelated; }
+  #pets .petcard b { font-size: 12px; }
+  #pets .petcard span { font-size: 10px; color: var(--muted); }
+  #pets .petcard input { width: 88px; font: 10px Menlo, monospace; text-align: center; color: var(--text); background: #1b1820; border: 1px solid #4a3d36; border-radius: 4px; padding: 2px; }
+  #pets .msg { color: var(--muted); font-size: 11px; margin: 10px 0 8px; }
+  #pets .row button { font: 12px Menlo, monospace; color: var(--text); background: #2c252b; border: 1px solid #4a3d36; border-radius: 4px; padding: 5px 14px; cursor: pointer; }
   #termBtn.on { border-color: #8fd6b4; color: #8fd6b4; }
   #chatBtn.unread { border-color: #ffb347; color: #ffc370; }
   #updBtn { position: fixed; top: 6px; z-index: 4; font: 11px Menlo, monospace; color: #10241a; background: #8fd6b4;
@@ -176,7 +190,9 @@
 <button id="setBtn" class="topBtn" title="Settings (⌘,)">⚙ Settings</button>
 <button id="chatBtn" class="topBtn" title="The shared room's chat (C)">Chat</button>
 <button id="termBtn" class="topBtn" title="The terminal under the office (⌃\`). Drag its ⠿ grip to move it to another side.">⌨ Terminal</button>
+<button id="petBtn" class="topBtn" title="Office pets">🐾 Pets</button>
 <button id="updBtn"></button>
+<div id="pets"><div class="card"><h1>🐾 Office pets</h1><div class="grid"></div><p class="msg"></p><div class="row"><button data-a="close">Done</button></div></div></div>
 <div id="chatTab" title="Show the chat (C)"><span class="bell">🔔</span><span>Chat</span><span class="n"></span></div>
 <div id="chat"><div class="head"><b id="roomName"></b><span id="roomState"></span><button id="roomJoin" title="Look for the room now">Try now</button><button id="chatHide" title="Hide the chat (C)">Hide</button></div>
   <div id="msgs"></div>
@@ -1102,6 +1118,7 @@ function draw() {
   if (notes.length) label(notes.join(" · "), 6 * P, (L.endY + 1) * P, "#d9cfc3", 9);
 
   drawLounge(L);
+  if (window.Pets) Pets.draw(L);
 
   // ----- people walking out -----
   const t = performance.now();
@@ -2079,9 +2096,10 @@ function placeTopButtons() {
   if (setBtn.style.display === "block") { setBtn.style.right = right + "px"; right += setBtn.offsetWidth + 6; }
   if (chatBtn.style.display === "block") { chatBtn.style.right = right + "px"; right += chatBtn.offsetWidth + 6; }
   if (termBtn.style.display === "block") { termBtn.style.right = right + "px"; right += termBtn.offsetWidth + 6; }
+  petBtn.style.right = right + "px"; right += petBtn.offsetWidth + 6;
   return right;
 }
-const termBtn = document.getElementById("termBtn"), setBtn = document.getElementById("setBtn");
+const termBtn = document.getElementById("termBtn"), setBtn = document.getElementById("setBtn"), petBtn = document.getElementById("petBtn");
 setBtn.addEventListener("click", () => { if (bridge) bridge.postMessage({ settings: "open" }); });
 termBtn.addEventListener("click", () => { if (bridge) bridge.postMessage({ terminal: "toggle" }); });
 function placeUpdate() {
@@ -2171,7 +2189,7 @@ cv.addEventListener("mousemove", ev => {
   if (!h) { tip.style.display = "none"; cv.style.cursor = "default"; return; }
   tip.textContent = h.tip; tip.style.display = "block";
   tip.style.left = Math.min(ev.clientX + 12, window.innerWidth - 330) + "px"; tip.style.top = (ev.clientY + 12) + "px";
-  cv.style.cursor = h.url || h.reveal || h.goto || h.juke || h.lights || h.session || h.chat || h.stats || h.water || h.profile || h.addReview || h.reviewControl || (h.self && mySpot) ? "pointer" : "default";
+  cv.style.cursor = h.url || h.reveal || h.goto || h.juke || h.lights || h.session || h.chat || h.stats || h.water || h.profile || h.addReview || h.reviewControl || h.pet || (h.self && mySpot) ? "pointer" : "default";
 });
 cv.addEventListener("mouseleave", () => { tip.style.display = "none"; });
 const ghost = document.createElement("div");
@@ -2196,7 +2214,7 @@ window.addEventListener("mouseup", ev => {
     bridge.postMessage({ reviewNow: d.pr }); requested[d.pr] = Date.now() / 1000;
   }
 });
-cv.addEventListener("click", ev => { if (skipClick) { skipClick = false; return; } const h = hitAt(ev); if (!h) return; if (h.profile) { if (bridge) bridge.postMessage({ profile: "edit" }); } else if (h.juke) { if (bridge) bridge.postMessage({ jukebox: h.juke }); } else if (h.lights) setJukeLights(!jukeLights); else if (h.session) openSession(h.session); else if (h.water) toggleWater(); else if (h.stats) toggleStats(true); else if (h.addReview) openAddReview(); else if (h.reviewControl) { if (bridge) bridge.postMessage({ reviewControl: h.reviewControl }); if (h.reviewControl !== "pause") syncAskedAt = Date.now(); draw(); } else if (h.chat) toggleChat(true); else if (h.mate) mateMenu(ev, h.mate); else if (h.goto) setMySpot(h.goto); else if (h.self) { if (mySpot) setMySpot(mySpot); } else act(h); });
+cv.addEventListener("click", ev => { if (skipClick) { skipClick = false; return; } const h = hitAt(ev); if (!h) return; if (h.pet) return Pets.pet(h.pet); if (h.profile) { if (bridge) bridge.postMessage({ profile: "edit" }); } else if (h.juke) { if (bridge) bridge.postMessage({ jukebox: h.juke }); } else if (h.lights) setJukeLights(!jukeLights); else if (h.session) openSession(h.session); else if (h.water) toggleWater(); else if (h.stats) toggleStats(true); else if (h.addReview) openAddReview(); else if (h.reviewControl) { if (bridge) bridge.postMessage({ reviewControl: h.reviewControl }); if (h.reviewControl !== "pause") syncAskedAt = Date.now(); draw(); } else if (h.chat) toggleChat(true); else if (h.mate) mateMenu(ev, h.mate); else if (h.goto) setMySpot(h.goto); else if (h.self) { if (mySpot) setMySpot(mySpot); } else act(h); });
 
 // Right-click: hide an agent, open its PR or folder, or bring hidden agents back.
 function closeMenu() { menu.style.display = "none"; }
@@ -2204,7 +2222,9 @@ document.addEventListener("contextmenu", ev => {
   ev.preventDefault(); tip.style.display = "none";
   const h = ev.target === cv ? hitAt(ev) : null, items = [];
   let head = "";
-  if (h && h.session) {
+  if (h && h.pet) {
+    const m = Pets.menuFor(h.pet); head = m.head; items.push(...m.items);
+  } else if (h && h.session) {
     head = h.session.title || "untitled";
     const where = h.session.origin && ORIGIN[h.session.origin.app];
     items.push([agentName(h.session) ? `Open ${agentName(h.session)}` : where && where !== "headless" ? `Open in ${where}` : "Open the session", () => openSession(h.session)]);
@@ -2221,6 +2241,11 @@ document.addEventListener("contextmenu", ev => {
     // Cancel: out of the queue, a running review stopped, and the PR skipped until its next push (reviewer remove)
     if (h.cancel && bridge) items.push(["Cancel the review", () => bridge.postMessage({ reviewCancel: h.cancel })]);
   }
+  // an empty bit of floor: call the pets over
+  if (!h && ev.target === cv && window.Pets && Pets.chosen().length) {
+    const r = cv.getBoundingClientRect(), x = (ev.clientX - r.left) / P, y = (ev.clientY - r.top) / P;
+    items.push(["🐾 Call the pets here", () => Pets.call(x, y)]);
+  }
   const hs = Object.values(hidden).filter(x => !x.release);
   if (hs.length) {
     items.push([`Show hidden agents (${hs.length})`, unhideAll]);
@@ -2236,7 +2261,7 @@ document.addEventListener("mousedown", ev => { if (!menu.contains(ev.target)) cl
 document.addEventListener("keydown", ev => {
   if (window.gameOpen && gameOpen()) return;                          // a mini-game has the keys (games.js)
   if (welcomeEl.style.display === "flex") { if (ev.key === "Escape") closeWelcome(); return; }   // the tour has the keys
-  if (ev.key === "Escape") { closeMenu(); if (statsOpen) toggleStats(false); if (docked) sayIn.blur(); else if (chatOpen) toggleChat(false); return; }
+  if (ev.key === "Escape") { closeMenu(); if (window.Pets) Pets.close(); if (statsOpen) toggleStats(false); if (docked) sayIn.blur(); else if (chatOpen) toggleChat(false); return; }
   if (ev.target && ev.target.tagName === "INPUT") return;      // typing a message
   if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
   if (ev.key === "s" || ev.key === "S") toggleStats();
@@ -2482,5 +2507,7 @@ if (!bridge) {
 <script src="games-defuse.js"></script>
 <script src="games-headball.js"></script>
 <script src="games-rocketbrawl.js"></script>
+<script>window.petsRedraw = () => draw();</script>
+<script src="pets.js"></script>
 </body>
 </html>
