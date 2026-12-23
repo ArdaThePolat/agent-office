@@ -31,6 +31,9 @@ T("a fifth is refused, with a word why", Pets.chosen().length === 4 && document.
 const name = document.querySelector('#pets input[data-name="dog"]'); name.value = "Rex"; name.dispatchEvent(new Event("input", { bubbles: true }));
 T("a new name is kept", JSON.parse(localStorage.getItem("agentOffice.pets")).list.find(p => p.kind === "dog").name === "Rex");
 Pets.close(); draw();
+const texts = []; const realLabel = window.label; window.label = (s, ...r) => { texts.push(String(s)); return realLabel(s, ...r); };
+draw(); window.label = realLabel;
+T("each pet's name is drawn over it", ["Rex", "Kiwi", "Rollo", "Waffles"].every(n => texts.includes(n)), texts.filter(t => t.length < 14).join(","));
 T("the pet's tooltip has its name", petHits().some(h => h.tip.startsWith("Rex the dog")), petHits().map(h => h.tip.split("\n")[0]).join(" | "));
 const clickAt = (h, type) => { const r = cv.getBoundingClientRect(); cv.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientX: r.left + h.x + h.w / 2, clientY: r.top + h.y + h.h / 2 })); };
 const dog = petHits().find(h => h.pet === "dog"); clickAt(dog, "click");
@@ -64,6 +67,20 @@ T("calling them sends every pet there", ["dog", "parrot", "armadillo", "capybara
 ["dog", "parrot", "armadillo", "capybara"].forEach(k => Pets.toggle(k)); draw();
 T("sent home: the office has no pets again", Pets.chosen().length === 0 && petHits().length === 0);
 closeMenu(); window.updateOffice(baseRaw()); draw();
+// ---- leaderboards are kept
+localStorage.setItem("agentOffice.bests", JSON.stringify({ "bugs": 120, "race-1": 7.5 }));
+localStorage.setItem("agentOffice.dayBests", JSON.stringify({ day: "2000-01-01", boards: {} }));
+const boardText = () => { const d = document.createElement("div"); d.innerHTML = scoresTabHTML(); return d.textContent; };
+T("the scores tab shows your bests from any day", boardText().includes("120") && boardText().includes("All-time"), boardText().slice(0, 160));
+T("and says nothing about a daily reset", !boardText().includes("00:00") && !boardText().includes("start empty"));
+const roomWas = room;
+room = { status: "joined", name: "r", you: "1", members: [{ id: "1", name: "Me" }], messages: [], scores: { bugs: [{ name: "Me", value: 500 }] } };
+window.__sent.length = 0; restoreBests();
+const scoresSent = window.__sent.filter(m => m.score).map(m => m.score);
+T("a room without your best gets it again; a worse one is not sent", scoresSent.includes("race-1|7.5") && !scoresSent.some(s => s.startsWith("bugs|")), JSON.stringify(scoresSent));
+window.__sent.length = 0; restoreBests();
+T("each is sent once", window.__sent.filter(m => m.score).length === 0);
+room = roomWas; localStorage.removeItem("agentOffice.bests"); localStorage.removeItem("agentOffice.dayBests");
 // ---- parsing
 const P = parsePR, J = JSON.stringify;
 T("a PR link", J(P("https://github.com/acme/web-app/pull/10")) === J({ org: "acme", name: "web-app", id: "10" }));

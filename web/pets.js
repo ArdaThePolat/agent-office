@@ -215,10 +215,12 @@ function paint(a, now) {
   if (p.flies && walking) px(a.dir > 0 ? x + 2 : x + w - 5, y - lift + (phase ? 2 : 6), 3, 2, p.pal.b || p.pal.d);   // wing beat
   if (a.mode === "sleep") label("z" + (beat % 3 ? " z" : ""), (x + w) * P, (y - 2 - beat % 3) * P, "#cfd8ff", 9);
   if (a.mode === "eat") { px(a.dir > 0 ? x + w + 1 : x - 3, Math.round(a.y) - 2, 2, 2, "#d98a4a"); if (now >= a.until) { a.mode = "idle"; pet(a.kind); } }
-  if (happy) for (let i = 0; i < 3; i++) heart(x + 2 + i * 4, y - 4 - lift - ((beat + i * 2) % 6), i === 1 ? "#ff7aa8" : "#e0405a");
-  if (a.say && now < a.sayUntil) label(a.say, (x + w / 2) * P, (y - lift - 8) * P, "#fff3d6", 10, "center");
+  // its name over its head, as people's are
+  label(clip(nameOf(a.kind), 12), (x + w / 2) * P, (y - lift - 4.5) * P, "#ffd3e6", 9, "center");
+  if (happy) for (let i = 0; i < 3; i++) heart(x + 2 + i * 4, y - 9 - lift - ((beat + i * 2) % 6), i === 1 ? "#ff7aa8" : "#e0405a");
+  if (a.say && now < a.sayUntil) label(a.say, (x + w / 2) * P, (y - lift - 10) * P, "#fff3d6", 10, "center");
   const title = `${nameOf(a.kind)} the ${p.label.toLowerCase()}`;
-  hits.unshift({ x: (x - 1) * P, y: (y - lift - 2) * P, w: (w + 2) * P, h: (h + 3) * P, pet: a.kind,
+  hits.unshift({ x: (x - 1) * P, y: (y - lift - 5) * P, w: (w + 2) * P, h: (h + 6) * P, pet: a.kind,
     tip: `${title}${love[a.kind] ? " · petted " + love[a.kind] + "×" : ""}\nclick: pet · right-click: more` });
 }
 
