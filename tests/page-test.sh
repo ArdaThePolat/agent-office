@@ -8,6 +8,7 @@ here="$(cd "$(dirname "$0")" && pwd)"; root="$(cd "$here/.." && pwd)"
 CHROME="${CHROME:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}"
 [[ -x "$CHROME" ]] || { echo "no Chrome at $CHROME (set CHROME=)" >&2; exit 2; }
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
+cp "$root/web/pets.js" "$tmp/pets.js"     # the page loads it beside itself
 python3 - "$root/web/office.html" "$here/page-test.js" "$tmp/page.html" <<'PY'
 import sys
 page, test, out = (open(sys.argv[1]).read(), open(sys.argv[2]).read(), sys.argv[3])

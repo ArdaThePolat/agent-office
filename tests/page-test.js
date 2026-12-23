@@ -13,6 +13,57 @@ T("a Codex and an Antigravity session each get a desk", desks.length === 2, Stri
 T("their tooltips name the agent", desks.some(h => h.tip.includes("· Antigravity")) && desks.some(h => h.tip.includes("· Codex")), desks.map(h => h.tip.split("\n")[0]).join(" | "));
 T("no 'runs in other' for them", desks.every(h => !h.tip.includes("runs in")));
 window.updateOffice(baseRaw()); draw();
+// ---- office pets (web/pets.js)
+try { localStorage.removeItem("agentOffice.pets"); } catch (e) {}
+const petHits = () => hits.filter(h => h.pet);
+const sessP = (id, state) => ({ id, kind: "session", title: id, cwd: "/w/" + id, state, since: Date.now() / 1000 - 30, updated: Date.now() / 1000, beat: Date.now() / 1000, pid: 0, subagents: {} });
+const office = state => window.updateOffice({ ...baseRaw(), manager: { name: "Alex" }, sessions: [sessP("s1", state), sessP("s2", "working")] });
+office("working"); draw();
+T("pets script is loaded, with 14 kinds", !!window.Pets && Pets.kinds.length === 14, window.Pets && String(Pets.kinds.length));
+T("no pets chosen: none in the office", Pets.chosen().length === 0 && petHits().length === 0);
+document.getElementById("petBtn").click();
+T("the 🐾 button opens the picker with every pet", document.getElementById("pets").style.display === "flex" && document.querySelectorAll("#pets .petcard").length === 14);
+const card = k => document.querySelector('#pets .petcard[data-kind="' + k + '"]');
+["dog", "parrot", "armadillo", "capybara"].forEach(k => card(k).click());
+T("picking four puts four in the office", Pets.chosen().length === 4 && petHits().length === 4, Pets.chosen().length + " / " + petHits().length);
+card("cat").click();
+T("a fifth is refused, with a word why", Pets.chosen().length === 4 && document.querySelector("#pets .msg").textContent.includes("holds 4"), document.querySelector("#pets .msg").textContent);
+const name = document.querySelector('#pets input[data-name="dog"]'); name.value = "Rex"; name.dispatchEvent(new Event("input", { bubbles: true }));
+T("a new name is kept", JSON.parse(localStorage.getItem("agentOffice.pets")).list.find(p => p.kind === "dog").name === "Rex");
+Pets.close(); draw();
+T("the pet's tooltip has its name", petHits().some(h => h.tip.startsWith("Rex the dog")), petHits().map(h => h.tip.split("\n")[0]).join(" | "));
+const clickAt = (h, type) => { const r = cv.getBoundingClientRect(); cv.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientX: r.left + h.x + h.w / 2, clientY: r.top + h.y + h.h / 2 })); };
+const dog = petHits().find(h => h.pet === "dog"); clickAt(dog, "click");
+T("clicking a pet pets it", Pets.loved("dog") === 1 && Pets.where("dog").mode === "happy", Pets.loved("dog") + " " + Pets.where("dog").mode);
+clickAt(petHits().find(h => h.pet === "dog"), "contextmenu");
+const petMenu = [...menu.querySelectorAll("button")].map(b => b.textContent);
+T("right-click offers pet, treat, nap, rename, send home", ["Pet", "treat", "Nap", "Rename", "Send home"].every(w => petMenu.some(t => t.includes(w))), petMenu.join(" | "));
+[...menu.querySelectorAll("button")].find(b => b.textContent.includes("treat")).click();
+T("a treat: it eats", Pets.where("dog").mode === "eat");
+Pets.nap("dog"); T("nap time: it sleeps", Pets.where("dog").mode === "sleep"); Pets.nap("dog"); T("and wakes", Pets.where("dog").mode === "idle");
+// walking: run the clock and see that pets move, change rooms by the doors and stay inside the office
+const realNow = performance.now.bind(performance); let clock = realNow(); performance.now = () => clock;
+const visited = new Set(); let outside = 0, moved = 0; const before = {};
+for (let i = 0; i < 6000; i++) {
+  clock += 400; draw();
+  for (const k of ["dog", "parrot", "armadillo", "capybara"]) {
+    const a = Pets.where(k); visited.add(a.room);
+    if (before[k] && (before[k].x !== a.x || before[k].y !== a.y)) moved++;
+    before[k] = { x: a.x, y: a.y };
+    if (a.x < -2 || a.y < 0 || a.x > layoutCache.cols || a.y > layoutCache.H / 3) outside++;   // 3 = one art pixel
+  }
+}
+performance.now = realNow;
+T("over time pets walk and visit every room, the manager's too", ["others", "review", "lounge", "manager"].every(r => visited.has(r)) && moved > 500, [...visited].join(",") + " moved " + moved);
+T("they never leave the office", outside === 0, String(outside));
+// someone starts waiting for you: a pet goes to that desk to say so
+office("working"); draw(); office("waiting"); draw();
+T("a session that starts waiting gets a visit", ["dog", "parrot", "armadillo", "capybara"].some(k => (Pets.where(k).say || "").includes("over here")));
+Pets.call(20, layoutCache.oy + 40);
+T("calling them sends every pet there", ["dog", "parrot", "armadillo", "capybara"].every(k => Pets.where(k).mode === "walk"));
+["dog", "parrot", "armadillo", "capybara"].forEach(k => Pets.toggle(k)); draw();
+T("sent home: the office has no pets again", Pets.chosen().length === 0 && petHits().length === 0);
+closeMenu(); window.updateOffice(baseRaw()); draw();
 // ---- parsing
 const P = parsePR, J = JSON.stringify;
 T("a PR link", J(P("https://github.com/acme/web-app/pull/10")) === J({ org: "acme", name: "web-app", id: "10" }));
