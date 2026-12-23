@@ -2,6 +2,13 @@
 
 Newest first: date, command, setup, what ran, the numbers, failed runs included.
 
+## 2026-12-23: pet names, all-time leaderboards
+
+- Change: each pet's name is drawn over it. The room host (`app/Room.swift`) no longer empties its boards at 00:00 UTC; the Scores tab shows your all-time bests; your kept bests are sent to a room whose board lacks them (`restoreBests`, `web/games.js`). The daily challenge stays one day's.
+- Command: `tests/page-test.sh`: 72 checks, all passed (5 new). First run: 1 failure (your room name compared with the manager's name; now the room's own entry).
+- Build: `scripts/build-app.sh --dev` compiled.
+- Not run: the host's Swift change against a second Mac or over a UTC midnight; names by hand in the app.
+
 ## 2026-12-23: office pets
 
 - Change: `web/pets.js` (14 pixel pets, up to 4, wandering, petting, treats, naps, calling, a visit when a session waits), the 🐾 button and picker; `scripts/build-app.sh` bundles the file.

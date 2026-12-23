@@ -784,10 +784,9 @@ The lounge's right-hand panel has three tabs: **Room** (the people), **Games** a
   in its config folder (`~/.config/agent-office`, or `~/.config/agent-office-dev` for the dev app),
   taking only scores within each board's bounds, a few a minute per person, and each name's best,
   top 10. Entries go by display name: the room trusts its members, so two people with the same name
-  share a line. Without a room, your own bests on this Mac. **Every board starts empty each day at
-  00:00 UTC** (the Scores tab says when that is in your time): the host keeps only the day's scores,
-  so a new day is a new race for the top. Your best of all time stays on your Mac, as **YOUR BEST**
-  in each game. A host on an older version keeps its boards across days.
+  share a line. Without a room, your own bests on this Mac. **The boards are all-time**: they are kept and never
+  start over (only the daily challenge's boards are one day's). Your Mac sends your kept bests to a room
+  whose board lacks them. A host on an older version empties its boards each day at 00:00 UTC.
 - **While you play,** an agent that starts waiting for you shows at the top of the game (click it
   to go to that session) and as a macOS notification.
 
