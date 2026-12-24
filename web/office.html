@@ -31,7 +31,8 @@
     background: #2a2329e6; border: 1px solid #5a4a3e; border-radius: 4px; padding: 3px 8px; cursor: pointer; display: none; }
   .topBtn:hover { background: #3a302c; }
   #statsBtn { right: 10px; display: block; }
-  #petBtn { display: block; }
+  #petBtn { display: block; white-space: nowrap; }
+  @media (max-width: 460px) { #petBtn span { display: none; } }   /* the smallest windows: every button still fits */
   #pets { position: fixed; inset: 0; z-index: 22; display: none; align-items: center; justify-content: center; background: rgba(10,8,12,0.6); }
   #pets .card { background: var(--panel); border: 3px solid var(--line); border-radius: 8px; padding: 14px 16px; width: min(620px, calc(100vw - 32px)); max-height: calc(100vh - 40px); overflow: auto; box-sizing: border-box; }
   #pets h1 { font-size: 15px; margin: 0 0 10px; color: #ffc370; }
@@ -52,25 +53,37 @@
   #updBtn:hover { background: #a6e3c6; }
   #updBtn.busy { background: #2a2329e6; color: var(--text); border-color: #5a4a3e; cursor: progress; }
   #updBtn.failed { background: #3a2226; color: #ff9a94; border-color: #a04848; }
-  #chat { position: fixed; top: 34px; right: 10px; width: min(340px, calc(100vw - 20px)); bottom: calc(var(--log-h, 92px) + 8px);
+  #chat, #mon { position: fixed; top: 34px; right: 10px; width: min(340px, calc(100vw - 20px)); bottom: calc(var(--log-h, 92px) + 8px);
     z-index: 5; display: none; flex-direction: column; background: #1f1a22f5; border: 1px solid #4a3d36; border-radius: 8px;
     box-shadow: 0 8px 30px #0008; overflow: hidden; }
-  #chat.docked { position: absolute; z-index: 2; display: flex; border-radius: 6px; box-shadow: 0 2px 0 #00000055;
+  #chat.docked, #mon.docked { position: absolute; z-index: 2; display: flex; border-radius: 6px; box-shadow: 0 2px 0 #00000055;
     border: 2px solid #5e4232; background: #1f1a22f7; }
-  #chatTab { position: absolute; z-index: 2; display: none; align-items: center; gap: 6px; font: 12px Menlo, monospace;
+  #chatTab, #monTab { position: absolute; z-index: 2; display: none; align-items: center; gap: 6px; font: 12px Menlo, monospace;
     color: var(--text); background: #2a2329f0; border: 2px solid #5e4232; border-right: 0; border-radius: 8px 0 0 8px;
     padding: 6px 10px 6px 8px; cursor: pointer; box-shadow: 0 2px 0 #00000055; }
-  #chatTab:hover { background: #3a302c; }
+  #chatTab:hover, #monTab:hover { background: #3a302c; }
   #chatTab .bell { display: inline-block; transform-origin: 50% 10%; }
   #chatTab.unread { border-color: #ffb347; color: #ffc370; }
   #chatTab.unread .bell { animation: ring 1.6s ease-in-out infinite; }
   #chatTab .n { background: #e06c6c; color: #fff; border-radius: 9px; padding: 0 6px; font-size: 11px; }
   @keyframes ring { 0%, 50%, 100% { transform: rotate(0); } 10% { transform: rotate(16deg); } 20% { transform: rotate(-14deg); }
     30% { transform: rotate(10deg); } 40% { transform: rotate(-6deg); } }
-  #chat .head { padding: 9px 12px; border-bottom: 1px solid #3a302c; display: flex; align-items: center; gap: 8px; }
-  #chat .head b { color: #ffe7a8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #chat .head span { color: var(--muted); font-size: 11px; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #chat .head button { font: 11px Menlo, monospace; color: var(--text); background: #2c252b; border: 1px solid #4a3d36; border-radius: 4px; padding: 2px 7px; cursor: pointer; }
+  #chat .head, #mon .head { padding: 9px 12px; border-bottom: 1px solid #3a302c; display: flex; align-items: center; gap: 8px; }
+  #chat .head b, #mon .head b { color: #ffe7a8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #chat .head span, #mon .head span { color: var(--muted); font-size: 11px; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #chat .head button, #mon .head button { font: 11px Menlo, monospace; color: var(--text); background: #2c252b; border: 1px solid #4a3d36; border-radius: 4px; padding: 2px 7px; cursor: pointer; }
+  /* the system monitor: a block per subject, its numbers on the left and its graph on the right */
+  #mon { bottom: auto; max-height: calc(100vh - var(--log-h, 92px) - 42px); overflow-y: auto; }
+  #mon .blk { display: flex; gap: 8px; padding: 7px 8px; border-bottom: 1px solid #3a302c; font-size: 11px; }
+  #mon .blk:last-child { border-bottom: 0; }
+  #mon .rows { flex: 0 0 128px; min-width: 0; }
+  #mon .rows div { display: flex; justify-content: space-between; border-bottom: 1px solid #3a302c; line-height: 17px; white-space: nowrap; }
+  #mon .rows div:last-child { border-bottom: 0; }
+  #mon .rows i { display: inline-block; width: 7px; height: 7px; border-radius: 2px; margin-right: 5px; }
+  #mon .rows b { font-weight: normal; }
+  #mon .gr { flex: 1; min-width: 0; min-height: 72px; position: relative; background: #17131b; border: 1px solid #3a302c; border-radius: 3px; }
+  #mon .gr small { color: var(--muted); font-size: 9px; line-height: 14px; padding: 0 5px; display: flex; justify-content: space-between; white-space: nowrap; }
+  #mon .gr canvas { position: absolute; left: 0; top: 15px; width: 100%; height: calc(100% - 15px); }   /* out of the flow: its pixels must not stretch the block */
   #msgs { flex: 1; overflow-y: auto; padding: 8px 12px; display: flex; flex-direction: column; gap: 7px; }
   #msgs .m { line-height: 1.35; word-wrap: break-word; white-space: pre-wrap; }
   #msgs .m .who { font-weight: bold; margin-right: 6px; }
@@ -190,7 +203,8 @@
 <button id="setBtn" class="topBtn" title="Settings (⌘,)">⚙ Settings</button>
 <button id="chatBtn" class="topBtn" title="The shared room's chat (C)">Chat</button>
 <button id="termBtn" class="topBtn" title="The terminal under the office (⌃\`). Drag its ⠿ grip to move it to another side.">⌨ Terminal</button>
-<button id="petBtn" class="topBtn" title="Office pets">🐾 Pets</button>
+<button id="monBtn" class="topBtn" title="This Mac's CPU, memory and network (M)">📈</button>
+<button id="petBtn" class="topBtn" title="Office pets">🐾<span> Pets</span></button>
 <button id="updBtn"></button>
 <div id="pets"><div class="card"><h1>🐾 Office pets</h1><div class="grid"></div><p class="msg"></p><div class="row"><button data-a="close">Done</button></div></div></div>
 <div id="chatTab" title="Show the chat (C)"><span class="bell">🔔</span><span>Chat</span><span class="n"></span></div>
@@ -198,6 +212,8 @@
   <div id="msgs"></div>
   <div id="editing">✎ editing your message <a id="editCancel">cancel</a> <span style="color:var(--muted)">(Esc)</span></div>
   <form id="say"><input id="sayIn" maxlength="500" placeholder="Message the room…" autocomplete="off"><button>Send</button></form></div>
+<div id="monTab" title="Show this Mac's CPU, memory and network (M)"><span>📈</span><span>System</span></div>
+<div id="mon"><div class="head"><b>System</b><span id="monLoad"></span><button id="monHide" title="Hide the system monitor (M)">×</button></div></div>
 <div id="people"></div>
 <div id="stats"></div>
 <div id="welcome"><div class="card"></div></div>
@@ -234,6 +250,9 @@ const STALL_AFTER = 10 * 60;          // working with no heartbeat this long rea
 const WAIT_WARN = 10 * 60, WAIT_LATE = 30 * 60;   // waiting for you this long turns orange, then red
 const WALL = 16;                      // height of a room's back wall, in art pixels
 const SHELF_MAX = 5;                  // finished reviews on the review room's shelf, at most
+const MON_H = 101, CHAT_MIN_H = 66;     // the docked system monitor's height, and the least the chat under it gets
+let monOpen = false;                  // the system monitor (below), remembered like the chat
+try { monOpen = localStorage.getItem("agentOffice.monitorOpen") === "1"; } catch (e) {}
 let snap = null, hits = [], frame = 0, energy = false, syncAskedAt = 0;   // syncAskedAt: the sync button's "syncing…"
 // a PR's page on GitHub, or "" when the config names no organization (the reviewer logs only the repo and number)
 const prUrl = (repo, id) => snap && snap.githubOrg ? `https://github.com/${snap.githubOrg}/${repo}/pull/${id}` : "";
@@ -743,15 +762,15 @@ function paintRooms(L) {
   wall(0, oy, cols, "#b9a184", "#8e7458");
   woodFloor(0, oy + WALL, cols, L.othersH - WALL);
   door(3, oy);
-  const span = cols - L.chatW - 40 - 20;
+  const span = cols - L.sideW - 40 - 20;
   for (let k = 0, nW = Math.max(1, Math.floor(span / 48)); k < nW; k++) {
     const wx = Math.round(40 + (k + 0.5) * span / nW - 8);
     windowAt(wx, oy + 4, 16, 7, sky, 3 + k * 11);
     if (sky.kind === "day") for (let j = 0; j < 16; j++) px(wx - 1 - Math.floor(j / 3), oy + WALL + j, 18 + Math.floor(j / 3) * 2, 1, "rgba(255,238,190,0.06)");
     if (k < nW - 1) frameArt(Math.round(wx + span / nW / 2 + 3), oy + 4, k);
   }
-  bookshelf(cols - L.chatW - 15, oy + WALL - 10);
-  plant(cols - L.chatW - 24, oy + WALL + 3, false);
+  bookshelf(cols - L.sideW - 15, oy + WALL - 10);
+  plant(cols - L.sideW - 24, oy + WALL + 3, false);
   { const nW = Math.max(1, Math.floor(span / 48)), firstWin = Math.round(40 + 0.5 * span / nW - 8);
     sign(roomLabel("others", "OTHERS"), 13, oy + 3, firstWin - 2 - 13, "OTHERS"); }
   // team rugs
@@ -894,16 +913,19 @@ function layout() {
   // the review room grows a little for the shelf of finished reviews (the manager's room is tall enough)
   const shelves = (snap.finished.length ? 1 : 0) + (snap.inReview.length ? 1 : 0);
   const reviewH = Math.max((snap.manager ? 108 + 5 * extraLimits().length : shelves ? 92 : 82) + (shelves > 1 ? 15 : 0), snap.reviewRequests ? (snap.waiting ? 110 : 98) : 0), teamW = 64, loungeH = 70;
-  // with a room set up (joined or not), the chat is docked on the others room's right side
+  // the others room's right side is a column for the docked panels: the chat, with a room set up
+  // (joined or not), and above it the system monitor, when it is open
   const chatWide = room.status !== "off" && cols >= 240;
-  const chatW = chatWide && !chatHidden ? Math.min(112, Math.max(92, Math.floor(cols * 0.26))) : 0;
-  const perRow = Math.max(1, Math.floor((cols - 8 - chatW) / teamW));
+  const panelW = Math.min(112, Math.max(92, Math.floor(cols * 0.26))), monWide = cols >= 240;
+  const chatW = chatWide && !chatHidden ? panelW : 0, monH = monWide && monOpen ? MON_H : 0, sideW = chatW || monH ? panelW : 0;
+  const perRow = Math.max(1, Math.floor((cols - 8 - sideW) / teamW));
   const rowsOf = [];
   snap.others.forEach((s, k) => { const r = Math.floor(k / perRow); rowsOf[r] = rowsOf[r] || []; rowsOf[r].push(s); });
   const rowH = rowsOf.map(r => r.some(s => agentsOf(s).length) ? 70 : 52);
   const contentH = WALL + 6 + rowH.reduce((a, b) => a + b, 0) + (snap.overflow || snap.hiddenCount ? 9 : 0);
   const oy = reviewH + 3;
-  const othersH = Math.max(contentH, Math.floor(wrap.clientHeight / P) - oy - 1 - loungeH - 3), ly = oy + othersH + 3;
+  const sideH = monH ? monH + 6 + (chatW ? CHAT_MIN_H : 0) : 0;       // the room grows (and scrolls) to fit both
+  const othersH = Math.max(contentH, sideH, Math.floor(wrap.clientHeight / P) - oy - 1 - loungeH - 3), ly = oy + othersH + 3;
   // the manager's room takes the top-left corner when one is configured and the window is wide enough
   const mw = snap.manager && cols >= 230 ? Math.max(60, Math.min(80, Math.floor(cols * 0.2))) : 0, rx = mw ? mw + 2 : 0;
   const benchW = Math.min(52, Math.max(34, Math.floor((cols - rx) * 0.22))), bx = cols - benchW - 1;
@@ -919,7 +941,7 @@ function layout() {
     rug: SHIRTS[hash(team(s.cwd) || s.id) % SHIRTS.length] })); ry += rowH[r]; });
   // the people in the shared room (or Create / Join when there is none) on the lounge's right side
   const peopleW = cols >= 240 ? Math.min(84, Math.max(66, Math.floor(cols * 0.2))) : 0;
-  return { W, cols, H: (ly + loungeH) * P, reviewH, oy, othersH, ly, loungeH, teamW, benchW, bx, wbX, wbW, mw, rx, shelf, shelfOpen, chatW, chatWide, cells, endY: ry,
+  return { W, cols, H: (ly + loungeH) * P, reviewH, oy, othersH, ly, loungeH, teamW, benchW, bx, wbX, wbW, mw, rx, shelf, shelfOpen, chatW, chatWide, sideW, monH, monWide, cells, endY: ry,
            peopleW, lw: cols - peopleW };
 }
 
@@ -932,7 +954,7 @@ function draw() {
   if (cv.width !== W * dpr || cv.height !== H * dpr) { cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + "px"; cv.style.height = H + "px"; }
   // the room layer, repainted only when the layout or the minute changes
   const d = new Date();
-  const key = [W, H, dpr, L.chatW, L.peopleW, d.getHours(), d.getMinutes(), mgrSrc && mgrCut ? mgrSrc.length + ":" + mgrSrc.slice(-24) : "", snap.manager ? snap.manager.name : "", snap.jukebox && snap.jukebox.available ? "juke" : "", L.shelf ? [L.shelf.x, L.shelf.y, L.shelf.w].join(",") : "", L.shelfOpen ? [L.shelfOpen.x, L.shelfOpen.y].join(",") : "", JSON.stringify(snap.roomLabels || {}), JSON.stringify(boardNotes()), L.cells.map(c => c.x + "," + c.y + "," + c.h + c.rug).join(";")].join("|");
+  const key = [W, H, dpr, L.sideW, L.peopleW, d.getHours(), d.getMinutes(), mgrSrc && mgrCut ? mgrSrc.length + ":" + mgrSrc.slice(-24) : "", snap.manager ? snap.manager.name : "", snap.jukebox && snap.jukebox.available ? "juke" : "", L.shelf ? [L.shelf.x, L.shelf.y, L.shelf.w].join(",") : "", L.shelfOpen ? [L.shelfOpen.x, L.shelfOpen.y].join(",") : "", JSON.stringify(snap.roomLabels || {}), JSON.stringify(boardNotes()), L.cells.map(c => c.x + "," + c.y + "," + c.h + c.rug).join(";")].join("|");
   if (key !== layerKey) {
     layerKey = key; layer.width = W * dpr; layer.height = H * dpr;
     g = lctx; lctx.setTransform(dpr, 0, 0, dpr, 0, 0); lctx.imageSmoothingEnabled = false;
@@ -1053,8 +1075,9 @@ function draw() {
   const cnt = st => states.filter(x => x === st).length;
   const needs = cnt("waiting") + cnt("crashed");
   label(`${needs ? "⚠ " : ""}needs you ${needs} · working ${cnt("working") + cnt("compacting") + cnt("background")} · done ${cnt("done")}`,
-    (cols - L.chatW - 3) * P, (oy + WALL + 2) * P, needs ? "#ffc370" : "#f1ebe2", 10, "right");
+    (cols - L.sideW - 3) * P, (oy + WALL + 2) * P, needs ? "#ffc370" : "#f1ebe2", 10, "right");
   dockChat(L);
+  dockMon(L);
   dockPeople(L);
   if (!snap.others.length) label(snap.lounge.length ? "everyone is on a break" : snap.hiddenCount ? "everyone is hidden — right-click to show them" : "no agent sessions running",
     24 * P, (oy + WALL + 8) * P, "#d9cfc3", 10);
@@ -1808,11 +1831,11 @@ function dockChat(L) {
   chatWideNow = L.chatWide;
   const tab = L.chatWide && chatHidden;
   chatTab.style.display = tab ? "flex" : "none";
-  if (tab) Object.assign(chatTab.style, { right: "0px", left: "auto", top: (L.oy + WALL + 9) * P + "px" });
+  if (tab) Object.assign(chatTab.style, { right: "0px", left: "auto", top: (L.monH ? L.oy + 3 + L.monH + 3 : L.oy + WALL + 9) * P + "px" });   // under an open monitor
   if (want) {
-    const x = (L.cols - L.chatW) * P, top = (L.oy + 3) * P;
+    const x = (L.cols - L.chatW) * P, top = (L.oy + 3 + (L.monH ? L.monH + 1 : 0)) * P;
     Object.assign(chatEl.style, { left: x + "px", top: top + "px", width: (L.chatW - 2) * P + "px",
-      height: (L.othersH - 6) * P + "px", right: "auto", bottom: "auto", display: "flex" });
+      height: (L.othersH - 6 - (L.monH ? L.monH + 1 : 0)) * P + "px", right: "auto", bottom: "auto", display: "flex" });
   }
   if (want === docked) return;
   docked = want;
@@ -1827,6 +1850,7 @@ function toggleChat(on) {
     return setChatHidden(!show);
   }
   chatOpen = on === undefined ? !chatOpen : on;
+  if (chatOpen && monOpen) toggleMonitor(false);              // narrow: one floating panel at a time
   chatEl.style.display = chatOpen ? "flex" : "none";
   if (chatOpen) { seenMsgs = room.messages.length; renderChat(); setTimeout(() => sayIn.focus(), 0); }
 }
@@ -1914,6 +1938,102 @@ sayForm.addEventListener("submit", ev => {
 });
 if (bridge) bridge.postMessage({ room: "ready" });
 
+// ---------- the system monitor ----------
+// This Mac's CPU, memory and network, like Activity Monitor's CPU block. It sits where the chat does
+// (docked on the others room's right side, above the chat; floating behind the 📈 button in a narrow
+// window), and M or the View menu shows and hides it. The app samples only while it is open (it is told
+// here) and calls updateMonitor with the new samples; the graphs are redrawn only then. Local only.
+const monEl = document.getElementById("mon"), monTab = document.getElementById("monTab"), monBtn = document.getElementById("monBtn");
+const MON_N = 60;                      // samples across a graph: two minutes at one every 2 s
+const RED = "#e5534b", BLUE = "#3f9ecb", PRESSURE = { 1: ["Normal", "#4fb06d"], 2: ["Warning", "#d9a520"], 4: ["Critical", "#e5534b"] };
+wrap.appendChild(monEl); wrap.appendChild(monTab);
+let monSamples = [], monDocked = false, monWideNow = false;
+const monBlock = (id, title, rows) => monEl.insertAdjacentHTML("beforeend", `<div class="blk" id="mon-${id}"><div class="rows">` +
+  rows.map(([k, name, col]) => `<div><span>${col ? `<i style="background:${col}"></i>` : ""}${name}</span><b data-k="${k}">–</b></div>`).join("") +
+  `</div><div class="gr"><small><span>${title}</span><span data-k="${id}Max"></span></small><canvas></canvas></div></div>`);
+monBlock("cpu", "CPU LOAD", [["sys", "System", RED], ["user", "User", BLUE], ["idle", "Idle"]]);
+monBlock("mem", "MEMORY USED", [["used", "Used"], ["total", "Total"], ["swap", "Swap"], ["pressure", "Pressure"]]);
+monBlock("net", "NETWORK", [["down", "Down", BLUE], ["up", "Up", RED]]);
+const monPct = v => v == null ? "–" : v.toFixed(2) + "%", monGB = v => v == null ? "–" : (v / 2 ** 30).toFixed(1) + " GB";
+const monRate = v => v == null ? "–" : v < 1e3 ? Math.round(v) + " B/s" : v < 1e6 ? (v / 1e3).toFixed(v < 1e4 ? 1 : 0) + " KB/s" : (v / 1e6).toFixed(1) + " MB/s";
+function toggleMonitor(on) {
+  const open = on === undefined ? !monOpen : on;
+  if (open === monOpen) return;
+  monOpen = open;
+  if (open && chatOpen && !chatWideNow) toggleChat(false);                    // narrow: one floating panel at a time
+  try { localStorage.setItem("agentOffice.monitorOpen", open ? "1" : "0"); } catch (e) {}
+  if (!open) monSamples = [];                                 // nothing is measured while closed: start afresh
+  if (bridge) bridge.postMessage({ monitor: open ? "on" : "off" });
+  if (snap) draw();
+}
+function dockMon(L) {
+  if (L.monWide !== monWideNow || (monBtn.style.display === "block") === L.monWide) {
+    monWideNow = L.monWide; monBtn.style.display = monWideNow ? "none" : "block"; placeUpdate();
+  }
+  // closed: a tab on the right edge like the chat's, under it, or against the chat when that is open
+  monTab.style.display = L.monWide && !monOpen ? "flex" : "none";
+  if (L.monWide && !monOpen) Object.assign(monTab.style, { right: L.chatW * P + "px",
+    top: (L.oy + WALL + 9 + (L.chatWide && chatHidden ? 13 : 0)) * P + "px" });
+  const dock = L.monH > 0;
+  if (dock) Object.assign(monEl.style, { left: (L.cols - L.sideW) * P + "px", top: (L.oy + 3) * P + "px", right: "auto",
+    width: (L.sideW - 2) * P + "px", height: L.monH * P + "px", maxHeight: "none" });
+  else if (monDocked) for (const k of ["left", "top", "right", "width", "height", "maxHeight"]) monEl.style[k] = "";
+  const shown = monEl.style.display === "flex";
+  monEl.style.display = monOpen ? "flex" : "none";
+  if (dock === monDocked) { if (monOpen && !shown) renderMonitor(); return; }   // hidden, the graphs had no size to draw at
+  monDocked = dock;
+  monEl.classList.toggle("docked", dock);
+  document.getElementById("monHide").textContent = dock ? "Hide" : "×";
+  renderMonitor();                                            // the graphs' size changed
+}
+// One graph: each series an area on top of the last (stack) or its own line, `max` at the top edge,
+// the newest sample on the right. A colour may depend on the sample (memory pressure).
+function monGraph(id, max, stack, series) {
+  const c = document.querySelector(`#mon-${id} canvas`), w = c.clientWidth, h = c.clientHeight, dpr = window.devicePixelRatio || 1;
+  if (!w || !h) return;
+  if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+  const k = c.getContext("2d"), n = monSamples.length;
+  k.setTransform(dpr, 0, 0, dpr, 0, 0); k.clearRect(0, 0, w, h);
+  k.fillStyle = "#2c252b"; for (const q of [0.25, 0.5, 0.75]) k.fillRect(0, Math.round(h * q), w, 1);
+  const X = i => w - (n - 1 - i) * w / (MON_N - 1), Y = v => h - Math.min(1, v / max) * (h - 2);
+  const base = new Array(n).fill(0);
+  for (const [value, color] of series) {
+    const top = monSamples.map((s, i) => (value(s) || 0) + base[i]);
+    for (let a = 0, b; a < n - 1; a = b) {                    // a run of one colour at a time
+      const col = color(monSamples[a + 1]);
+      for (b = a + 1; b < n - 1 && color(monSamples[b + 1]) === col; b++);
+      k.beginPath(); for (let i = a; i <= b; i++) k.lineTo(X(i), Y(top[i]));
+      k.strokeStyle = col; k.lineWidth = 1.5; k.stroke();
+      for (let i = b; i >= a; i--) k.lineTo(X(i), Y(base[i]));
+      k.globalAlpha = stack ? 0.55 : 0.2; k.fillStyle = col; k.fill(); k.globalAlpha = 1;
+    }
+    if (stack) top.forEach((v, i) => { base[i] = v; });
+  }
+}
+function renderMonitor() {
+  if (!monOpen) return;
+  const s = monSamples[monSamples.length - 1] || {}, set = (k, t) => { monEl.querySelector(`[data-k="${k}"]`).textContent = t; };
+  for (const k of ["sys", "user", "idle"]) set(k, monPct(s[k]));
+  for (const k of ["used", "total", "swap"]) set(k, monGB(s[k]));
+  for (const k of ["down", "up"]) set(k, monRate(s[k]));
+  const p = PRESSURE[s.pressure], pEl = monEl.querySelector('[data-k="pressure"]');
+  pEl.innerHTML = p ? `<i style="background:${p[1]}"></i>${p[0]}` : "–";
+  // work waiting for a core shows here when the CPU is already at 100%
+  const load = document.getElementById("monLoad");
+  load.textContent = s.load == null ? "measuring…" : `load ${s.load.toFixed(1)} · ${s.cores} cores`;
+  load.title = "Load average over the last minute: how many threads run or wait for a core";
+  const peak = Math.max(10e3, ...monSamples.map(x => Math.max(x.down || 0, x.up || 0)));
+  set("cpuMax", "100%"); set("memMax", monGB(s.total)); set("netMax", monRate(peak));   // each graph's top edge
+  monGraph("cpu", 100, true, [[x => x.sys, () => RED], [x => x.user, () => BLUE]]);
+  monGraph("mem", s.total || 1, true, [[x => x.used, x => (PRESSURE[x.pressure] || PRESSURE[1])[1]]]);
+  monGraph("net", peak, false, [[x => x.down, () => BLUE], [x => x.up, () => RED]]);
+}
+window.updateMonitor = list => { if (!monOpen) return; monSamples = monSamples.concat(list).slice(-MON_N); renderMonitor(); };
+monTab.addEventListener("click", () => toggleMonitor(true));
+monBtn.addEventListener("click", () => toggleMonitor());
+document.getElementById("monHide").addEventListener("click", () => toggleMonitor(false));
+if (bridge) bridge.postMessage({ monitor: monOpen ? "on" : "off" });
+
 // ---------- the welcome tour ----------
 // For someone opening Agent Office for the first time (the app says so: settings.welcome), and
 // again from Agent Office → Welcome Tour…: what the office shows, then their name and picture, then
@@ -1935,6 +2055,7 @@ const WELCOME = [
   { title: "You're all set", sub: "A few things worth knowing:",
     items: [["🖱", "Click", "an agent to bring its session to the front; a piece of the lounge to walk your character there."],
             ["⌨", "C", "shows or hides the chat when you are in a room. Hover your own message to edit or delete it."],
+            ["📈", "M", "shows or hides this Mac's CPU, memory and network."],
             ["⌨", "Terminal (⌃`)", "your own shell beside the office, with tabs (⌘T), on the side you pick."],
             ["⚙", "Settings (top right, ⌘,)", "the water reminder with its hours and interval, sounds, energy saver, the jukebox, open at login, daily update checks."],
             ["👋", "This tour", "is in the Agent Office menu, if you want it again."]],
@@ -2090,12 +2211,13 @@ const updBtn = document.getElementById("updBtn");
 let upd = { status: "idle" };
 window.updateUpdate = u => { upd = u; placeUpdate(); };
 // The buttons along the top right, from the right: Stats, Settings (in the app), Chat (when it
-// shows), Terminal (in the app), then Update. Returns where the next one would go.
+// shows), Terminal (in the app), the system monitor (in a narrow window), Pets, then Update. Returns where the next one would go.
 function placeTopButtons() {
   let right = 10 + statsBtn.offsetWidth + 6;
   if (setBtn.style.display === "block") { setBtn.style.right = right + "px"; right += setBtn.offsetWidth + 6; }
   if (chatBtn.style.display === "block") { chatBtn.style.right = right + "px"; right += chatBtn.offsetWidth + 6; }
   if (termBtn.style.display === "block") { termBtn.style.right = right + "px"; right += termBtn.offsetWidth + 6; }
+  if (monBtn.style.display === "block") { monBtn.style.right = right + "px"; right += monBtn.offsetWidth + 6; }
   petBtn.style.right = right + "px"; right += petBtn.offsetWidth + 6;
   return right;
 }
@@ -2261,11 +2383,12 @@ document.addEventListener("mousedown", ev => { if (!menu.contains(ev.target)) cl
 document.addEventListener("keydown", ev => {
   if (window.gameOpen && gameOpen()) return;                          // a mini-game has the keys (games.js)
   if (welcomeEl.style.display === "flex") { if (ev.key === "Escape") closeWelcome(); return; }   // the tour has the keys
-  if (ev.key === "Escape") { closeMenu(); if (window.Pets) Pets.close(); if (statsOpen) toggleStats(false); if (docked) sayIn.blur(); else if (chatOpen) toggleChat(false); return; }
+  if (ev.key === "Escape") { closeMenu(); if (window.Pets) Pets.close(); if (statsOpen) toggleStats(false); if (docked) sayIn.blur(); else if (chatOpen) toggleChat(false); if (monOpen && !monWideNow) toggleMonitor(false); return; }
   if (ev.target && ev.target.tagName === "INPUT") return;      // typing a message
   if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
   if (ev.key === "s" || ev.key === "S") toggleStats();
   if ((ev.key === "g" || ev.key === "G") && window.openGames) openGames();
+  if (ev.key === "m" || ev.key === "M") toggleMonitor();
   if ((ev.key === "c" || ev.key === "C") && room.status !== "off") { ev.preventDefault(); toggleChat(); }
 });
 
@@ -2487,6 +2610,13 @@ if (!bridge) {
       agents: Object.entries(l.agents || {}).filter(([id]) => (s.subagents || {})[id]).map(([id, st]) => ({ id, type: "general-purpose", status: st })) };
   }); return r; };
   updateOffice(withLive(demo())); setInterval(() => updateOffice(withLive(demo())), 2000);
+  // an invented 16 GB, 10-core Mac: a build comes and goes, and something downloads now and then
+  let mt = 0;
+  const demoMon = () => { mt++;
+    const busy = 0.5 + 0.5 * Math.sin(mt / 9), j = () => Math.random(), sys = 5 + 9 * busy + 3 * j(), user = 14 + 58 * busy + 9 * j(), used = 10.4 + 2.6 * busy + 0.1 * j();
+    return { at: Date.now() / 1000, sys, user, idle: 100 - sys - user, load: 2 + 9 * busy, cores: 10, total: 16 * 2 ** 30, used: used * 2 ** 30,
+      swap: 1.2 * 2 ** 30, pressure: used > 12.7 ? 2 : 1, down: (mt % 25 < 8 ? 7.5e6 : 9e4) * (0.6 + 0.6 * j()), up: 2.2e5 * (0.3 + busy + j()) }; };
+  updateMonitor(Array.from({ length: MON_N }, demoMon)); setInterval(() => updateMonitor(monSamples.length ? [demoMon()] : Array.from({ length: MON_N }, demoMon)), 2000);
   const t1 = Date.now() / 1000;
   updateRoom({ status: "joined", name: "team", you: "me", host: true, members: [
       { id: "me", name: "Alex", avatar: "" }, { id: "jk", name: "Jordan", avatar: "" }, { id: "rm", name: "Riley", avatar: "" }],

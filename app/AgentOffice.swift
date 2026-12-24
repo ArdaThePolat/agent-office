@@ -286,6 +286,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     let updater = Updater()
     let jukebox = Jukebox()                              // the lounge's jukebox (Jukebox.swift)
     var updateTimer: Timer?
+    let monitor = Monitor()                              // the system monitor panel's numbers (Monitor.swift)
+    var monitorItem: NSMenuItem!
     // ---- the terminal beside the office (Terminal.swift) ----
     let terminal = TerminalPane()
     var split: OfficeSplit!
@@ -330,7 +332,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         window.delegate = self
         if terminalShown { terminal.load() }
         // Catch up at once when the window comes back into view.
-        NotificationCenter.default.addObserver(forName: NSWindow.didChangeOcclusionStateNotification, object: window, queue: .main) { [weak self] _ in self?.push() }
+        NotificationCenter.default.addObserver(forName: NSWindow.didChangeOcclusionStateNotification, object: window, queue: .main) { [weak self] _ in self?.push(); self?.pushMonitor() }
         window.backgroundColor = NSColor(red: 0.11, green: 0.10, blue: 0.15, alpha: 1)
         window.center()
         window.setFrameAutosaveName("AgentOfficeMain")       // remembers size and position
@@ -345,7 +347,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         decideWelcome()                                      // before the env import: it looks at what was set up before
         importEnvOnce()                                      // before the first look at the room (RoomSetup.swift)
         scheduleWater()   // Water.swift
-        timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.syncRoom(); self?.push(); self?.checkWater() }
+        timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.syncRoom(); self?.push(); self?.checkWater(); self?.monitor.sample(); self?.pushMonitor() }
         syncRoom()
         updater.onChange = { [weak self] in self?.pushUpdate() }
         jukebox.onChange = { [weak self] in self?.push() }
@@ -602,6 +604,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         }
         gameMessage(body)                                                   // Games.swift
         if body["terminal"] == "toggle" { DispatchQueue.main.async { self.showTerminal(!self.terminalShown) } }   // the Terminal button
+        if let m = body["monitor"] { setMonitor(m == "on") }   // the System panel opened or closed (Monitor.swift)
         if body["update"] == "go" { DispatchQueue.main.async { self.offerSigning { self.updater.update() } } }   // Signing.swift
         if body["settings"] == "open" { DispatchQueue.main.async { self.showSettings() } }   // the ⚙ button
         if body["welcome"] == "done" { defaults.set(true, forKey: "welcomed") }
@@ -853,6 +856,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         }
         sideItem.submenu = sides
         sidesMenu = sides
+        view.addItem(.separator())
+        monitorItem = view.addItem(withTitle: "System Monitor", action: #selector(toggleMonitor(_:)), keyEquivalent: "")
         viewItem.submenu = view
         let roomItem = NSMenuItem(); main.addItem(roomItem)
         let rm = NSMenu(title: "Room")

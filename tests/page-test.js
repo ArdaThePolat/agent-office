@@ -13,6 +13,36 @@ T("a Codex and an Antigravity session each get a desk", desks.length === 2, Stri
 T("their tooltips name the agent", desks.some(h => h.tip.includes("· Antigravity")) && desks.some(h => h.tip.includes("· Codex")), desks.map(h => h.tip.split("\n")[0]).join(" | "));
 T("no 'runs in other' for them", desks.every(h => !h.tip.includes("runs in")));
 window.updateOffice(baseRaw()); draw();
+// ---- the system monitor
+const monSent = () => window.__sent.filter(m => m.monitor).map(m => m.monitor), monShown = () => document.getElementById("mon").style.display === "flex";
+const monText = k => document.querySelector(`#mon [data-k="${k}"]`).textContent, GB = 2 ** 30;
+const monS = o => ({ at: Date.now() / 1000, sys: 13.94, user: 86.06, idle: 0, load: 28.4, cores: 14, used: 18.25 * GB, total: 24 * GB, swap: 3 * GB, pressure: 2, down: 2.5e6, up: 41e3, ...o });
+T("the monitor is closed at first, and the app is told not to sample", !monShown() && monSent().join() === "off", monSent().join());
+updateMonitor([monS()]); T("samples for a closed panel are dropped", monSamples.length === 0);
+document.dispatchEvent(new KeyboardEvent("keydown", { key: "m" }));
+T("M opens it, tells the app and remembers", monShown() && monSent().at(-1) === "on" && localStorage.getItem("agentOffice.monitorOpen") === "1");
+updateMonitor([monS()]);
+T("CPU, memory and network show", monText("sys") === "13.94%" && monText("user") === "86.06%" && monText("idle") === "0.00%" && monText("used") === "18.3 GB" && monText("total") === "24.0 GB" &&
+  monText("pressure") === "Warning" && monText("down") === "2.5 MB/s" && monText("up") === "41 KB/s", ["sys", "user", "idle", "used", "total", "pressure", "down", "up"].map(monText).join(" "));
+updateMonitor(Array.from({ length: 80 }, () => monS())); T("the graphs keep the last 60 samples", monSamples.length === 60);
+updateMonitor([{ at: 1, total: 24 * GB }]); T("a sample with figures missing shows dashes", monText("sys") === "–" && monText("pressure") === "–" && monText("down") === "–");
+// both panels, in a wide window (the headless one is 800 px or so: say so, whatever it is)
+wrap.style.right = "auto"; wrap.style.width = "1000px";
+updateRoom({ status: "joined", name: "team", you: "me", members: [{ id: "me", name: "Alex" }], messages: [] }); setChatHidden(false); draw();
+const boxOf = id => document.getElementById(id).getBoundingClientRect();
+T("with the chat docked too, the monitor is above it and they do not overlap", docked && monDocked && boxOf("mon").bottom <= boxOf("chat").top && boxOf("chat").height >= 180, `${boxOf("mon").bottom} ${boxOf("chat").top} ${boxOf("chat").height}`);
+updateMonitor(Array.from({ length: 60 }, () => monS()));    // drawn graphs must not stretch their blocks
+T("nothing in the monitor is cut off", monEl.scrollHeight <= monEl.clientHeight, monEl.scrollHeight + " in " + monEl.clientHeight);
+setChatHidden(true); T("the hidden chat's tab is under the monitor", boxOf("chatTab").top >= boxOf("mon").bottom);
+toggleMonitor(false); T("closed: two tabs that do not overlap", boxOf("monTab").top >= boxOf("chatTab").bottom && monSent().at(-1) === "off" && monSamples.length === 0);
+setChatHidden(false); T("closed beside the chat: its tab is clear of the chat", boxOf("monTab").right <= boxOf("chat").left + 1, boxOf("monTab").right + " " + boxOf("chat").left);
+wrap.style.width = "500px"; draw(); toggleChat(true); toggleMonitor(true);
+T("narrow: a 📈 button, and one floating panel at a time", getComputedStyle(monBtn).display === "block" && monShown() && !monDocked && !chatOpen);
+const inked = () => { const c = document.querySelector("#mon-cpu canvas"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; for (let i = 0; i < d.length; i += 4) if (d[i + 2] > 150) return true; return false; };
+monEl.style.display = "none"; updateMonitor(Array.from({ length: 5 }, () => monS())); document.querySelector("#mon-cpu canvas").width = 10; draw();
+T("narrow, opened again at launch: the graphs are drawn once it shows, not a sample later", inked());
+toggleChat(true); T("narrow: opening the chat closes the monitor", chatOpen && !monShown()); toggleChat(false);
+wrap.style.right = wrap.style.width = ""; updateRoom({ status: "off", members: [], messages: [] }); toggleMonitor(false); localStorage.removeItem("agentOffice.monitorOpen"); localStorage.removeItem("agentOffice.chatHidden"); draw();
 // ---- office pets (web/pets.js)
 try { localStorage.removeItem("agentOffice.pets"); } catch (e) {}
 const petHits = () => hits.filter(h => h.pet);

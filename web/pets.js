@@ -108,7 +108,7 @@ function rooms(L) {
   // the review room's floor is the strip between the desks and the shelves of reviews
   const shelf = L.shelfOpen || L.shelf, ry0 = Math.min(WALL + 62, L.reviewH - 4), ry1 = Math.max(ry0, shelf ? shelf.y - 1 : L.reviewH - 2);
   const r = {
-    others: { x0: 4, x1: Math.max(30, L.cols - L.chatW - 20), y0: L.oy + WALL + 9, y1: L.oy + L.othersH - 2, door: { x: 6, y: L.oy + WALL + 8 } },
+    others: { x0: 4, x1: Math.max(30, L.cols - L.sideW - 20), y0: L.oy + WALL + 9, y1: L.oy + L.othersH - 2, door: { x: 6, y: L.oy + WALL + 8 } },
     review: { x0: L.rx + 4, x1: Math.max(L.rx + 30, L.bx - 18), y0: ry0, y1: ry1, door: { x: L.rx + 5, y: ry0 } },
     lounge: { x0: 6, x1: Math.max(30, L.lw - 20), y0: L.ly + WALL + 24, y1: L.ly + L.loungeH - 2, door: { x: 6, y: L.ly + WALL + 24 } },
   };

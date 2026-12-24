@@ -30,6 +30,15 @@ on the side chosen in View → Terminal Position.
 - Each side saves its divider in the dev app's defaults (`local.agent-office.dev`,
   `NSSplitView Subview Frames AgentOfficeTerminal…`); delete that key to see a side's first showing.
 
+## Testing the system monitor
+
+- `app/Monitor.swift`'s `Monitor` class builds without the app: cut the file at `extension AppDelegate`,
+  add a `main.swift` that calls `start()`, `sample()` and `drain()`, and compare the bytes with
+  `netstat -ibn`'s `en…` rows over the same seconds.
+- Against Activity Monitor: its *Memory Used* is more than App + Wired + Compressed (ours is their sum),
+  and its network speeds are kilobits averaged over its own, longer interval.
+- A window fully covered by others is not drawn, by design: a blank screenshot of the dev app can be that.
+
 ## Making a release
 
 - **Pick the number from the releases, not from memory.** Right before `gh release create`, run
