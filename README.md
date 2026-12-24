@@ -375,6 +375,26 @@ AGENT_OFFICE_ROOM_PASSWORD=<the room's password>
   guesses against it offline. After three wrong passwords from one address the host ignores it
   for 10 minutes.
 
+### System monitor (optional): CPU, memory and network
+
+The **📈 System** tab on the right edge of the others room (or **M**, or **View → System Monitor**)
+opens a panel with this Mac's load, in the style of Activity Monitor's CPU block; **Hide** (or **M**)
+closes it. It sits where the chat does, with the chat under it when both are open; in a narrow
+window it floats behind a **📈** button, and one of the two is open at a time. Open or closed is
+remembered. Each graph covers the last two minutes, a sample every 2 seconds:
+
+- **CPU:** system (red), user (blue) and idle, and in the panel's title the load average of the last
+  minute beside the number of cores: past 100% it says how much work is waiting.
+- **Memory:** used (app memory + wired + compressed), total, swap used, and macOS's memory pressure
+  (normal, warning, critical), which also colours the graph green, yellow or red. Activity Monitor's
+  own *Memory Used* can be up to about 1 GB more than the three parts it lists beside it.
+- **Network:** download (blue) and upload (red) over the Wi-Fi and Ethernet ports, in bytes per second
+  (Activity Monitor's are in bits: 8 kb/s is 1 KB/s). The figure on the graph is its top edge. VPN
+  traffic counts once, as it leaves through one of those ports.
+
+It measures only while it is open, and the numbers stay on this Mac: they are not saved and never go
+to the shared room.
+
 ### Terminal (optional): a shell next to the office
 
 **⌨ Terminal** at the top right of the office (or **View → Terminal**, ⌃`) opens a terminal under
@@ -624,6 +644,8 @@ PR reviewer ─────────▶ <reviews state>/running/*, queue, log
     closed.
 - **`app/Room.swift`** is the shared room: the host (a WebSocket listener advertised with
   Bonjour) and the member connection, with the handshake and encryption described in its header.
+- **`app/Monitor.swift`** reads the system monitor's numbers from the kernel (no command is run),
+  only while its panel is open.
 - **`web/office.html`** is the office, drawn in code. Opened in a browser on its own, it shows demo
   data.
 
@@ -643,7 +665,8 @@ PR reviewer ─────────▶ <reviews state>/running/*, queue, log
   is visible. It redraws at most 6 times a second (none while hidden) and draws at most 30 sessions;
   walls, floors and furniture are painted once and cached. Measured on an M-series Mac with the
   window visible: about 4% of one core and about 55 MB of memory. The jukebox's helper adds about
-  25 MB and wakes only when what is playing changes (and every 5 seconds to check).
+  25 MB and wakes only when what is playing changes (and every 5 seconds to check). The system
+  monitor adds about 0.4% of one core while it is open, and nothing while it is closed.
 
 ## Uninstall
 

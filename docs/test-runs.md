@@ -2,6 +2,17 @@
 
 Newest first: date, command, setup, what ran, the numbers, failed runs included.
 
+## 2026-12-24: system monitor panel
+
+- Change: `app/Monitor.swift` (CPU, memory and network from the kernel, every 2 s while the panel is open), the panel in `web/office.html` (docked above the chat, floating in a narrow window, M, View → System Monitor, remembered), invented demo data. Under 460 px the Pets button shows only its paw, so the row fits.
+- Command: `tests/page-test.sh`: 86 checks, all passed (14 new). Failed runs on the way: "nothing in the monitor is cut off" twice (298 px in 290, then 304 in 299), and by eye once between them (352 in 299: the canvases stretched their blocks), fixed by taking the canvases out of the flow and setting the heights. `tests/agent-hook-test.sh`: all passed.
+- Found by eye and fixed, with a check added: launched with the panel remembered as open in a narrow window, the graphs stayed empty until the second sample.
+- Dev app against Activity Monitor on a 14-core, 24 GB Mac under full load, seconds apart (Activity Monitor → panel): CPU system 10.18% → 11.60%, user 89.75% → 88.37%, idle 0.07% → 0.04%; memory used 21.46 GB → 20.7 GB (its parts, 5.03 + 6.82 + 8.79, add up to 20.64), swap 30.47 → 30.5 GB, pressure yellow → Warning; network down 172 kb/s (21.5 KB/s) → 12 KB/s and up 352 kb/s (44 KB/s) → 5.1 KB/s, bursty traffic over different intervals, so not a close match.
+- Network, exactly: the sampler and `netstat -ibn` over the same 20 s both counted 372 KB down and 238 KB up. One sample costs about 1.2 ms of CPU.
+- Dev app CPU (app + web view processes, 20 s each, % of one core): open 7.90, closed 7.55, open 8.10, closed 7.60. The panel adds about 0.4.
+- In the dev app: opened from the menu and from the tab, closed from the menu, open again after a restart, at 1387 and 460 px wide. Light appearance: the page has one dark palette and no light one; nothing changes.
+- Not run: with a real shared room beside it in the dev app (the chat and monitor together only in the page tests and the demo); a VPN; a network port appearing or going away; sleep and wake.
+
 ## 2026-12-23: pet names, all-time leaderboards
 
 - Change: each pet's name is drawn over it. The room host (`app/Room.swift`) no longer empties its boards at 00:00 UTC; the Scores tab shows your all-time bests; your kept bests are sent to a room whose board lacks them (`restoreBests`, `web/games.js`). The daily challenge stays one day's.
